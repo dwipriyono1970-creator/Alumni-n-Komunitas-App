@@ -1,0 +1,6 @@
+{
+  "name": "Alumni Connect",
+  "description": "Aplikasi resmi direktori, jejaring usaha anggota, ruang ibadah harian, dan informasi keluarga besar Ikatan Alumni.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

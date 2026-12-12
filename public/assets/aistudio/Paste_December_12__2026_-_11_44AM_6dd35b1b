@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alumni Connect — Direktori & Komunitas Sekolah</title>
+  <meta name="theme-color" content="#0f172a" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Amiri (untuk teks Arab Al-Qur'an) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome untuk Ikon -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            arabic: ['Amiri', 'serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#4f46e5',
+              600: '#4338ca',
+              700: '#3730a3',
+              900: '#1e1b4b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Pengaturan Rasio 9:16 di Layar Desktop & Full-screen di Mobile */
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 16px 0;
+      }
+      .app-shell {
+        width: 430px;
+        height: 860px;
+        min-height: unset;
+        max-height: 94vh;
+        border-radius: 36px;
+        overflow: hidden;
+        box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.35), 0 0 0 8px rgba(30, 41, 59, 0.85);
+      }
+    }
+
+    /* Sembunyikan scrollbar namun tetap bisa di-scroll */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animasi Splash Screen */
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.04); opacity: 0.92; }
+    }
+    .animate-logo {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    /* Animasi Kompas Kiblat */
+    .compass-needle {
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+
+  <!-- KONTAINER UTAMA APLIKASI (RASIO 9:16) -->
+  <div id="appShell" class="app-shell bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+
+    <!-- =====================================================================
+         1. INTRO SPLASH SCREEN (5 DETIK)
+    ====================================================================== -->
+    <div id="splashScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-between p-8 bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-950 text-white transition-opacity duration-500">
+      <div class="w-full flex justify-between items-center text-xs text-indigo-200">
+        <span class="px-2.5 py-1 rounded-full bg-white/10 backdrop-blur-sm border border-white/15">
+          <i class="fa-solid fa-shield-halved mr-1 text-emerald-400"></i> PWA Ready
+        </span>
+        <button onclick="skipSplash()" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition text-white font-medium">
+          Lewati <i class="fa-solid fa-forward-step ml-1"></i>
+        </button>
+      </div>
+
+      <!-- Konten Tengah Intro (Logo Bulat/Kotak + Judul + Tagline) -->
+      <div class="flex flex-col items-center text-center my-auto px-2">
+        <div id="splashLogoWrapper" class="w-32 h-32 mb-6 bg-white p-2 shadow-2xl shadow-indigo-500/30 flex items-center justify-center animate-logo rounded-full overflow-hidden border-4 border-indigo-400/50">
+          <!-- SVG Emblem Sekolah Default -->
+          <svg viewBox="0 0 120 120" class="w-full h-full">
+            <defs>
+              <linearGradient id="crestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#4f46e5" />
+                <stop offset="100%" stop-color="#0ea5e9" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="url(#crestGrad)" />
+            <path d="M60 22 L92 38 L60 54 L28 38 Z" fill="#ffffff" />
+            <path d="M38 45 L38 68 C38 78 60 88 60 88 C60 88 82 78 82 68 L82 45 L60 56 Z" fill="#e0e7ff" />
+            <circle cx="92" cy="40" r="4" fill="#fbbf24" />
+            <path d="M92 44 L92 62" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" />
+            <text x="60" y="104" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" letter-spacing="1.5">ALUMNI</text>
+          </svg>
+        </div>
+
+        <span class="text-xs uppercase tracking-[0.2em] text-indigo-300 font-semibold mb-2">Portal Resmi Keluarga Besar</span>
+        <h1 id="splashTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight mb-3 text-white">
+          IKATAN ALUMNI SMAN NUSANTARA
+        </h1>
+        <p id="splashTagline" class="text-sm text-indigo-100/85 max-w-xs leading-relaxed">
+          "Menyambung Silaturahmi, Menguatkan Sinergi, & Berbagi Manfaat Lintas Generasi"
+        </p>
+      </div>
+
+      <!-- Progress Bar 5 Detik -->
+      <div class="w-full max-w-xs">
+        <div class="flex justify-between text-[11px] text-indigo-200 mb-1.5">
+          <span>Memuat direktori alumni...</span>
+          <span id="splashCountdown">5d</span>
+        </div>
+        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+          <div id="splashProgress" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-300 rounded-full transition-all duration-100" style="width: 0%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         2. HEADER ATAS STICKY (MENU TIGA GARIS + JUDUL + MODE TERANG/GELAP)
+    ====================================================================== -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Tombol Menu Tiga Garis -->
+        <button onclick="toggleDrawer(true)" aria-label="Buka Menu Navigasi" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-200 active:scale-95 transition">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+        <div>
+          <h2 id="headerTitle" class="text-sm font-bold tracking-tight text-slate-900 dark:text-white leading-none">ALUMNI NUSANTARA</h2>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              <span id="headerOnlineCount">18</span> Online
+            </span>
+            <span class="text-slate-300 dark:text-slate-600">•</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400" id="headerSubStatus">Direktori IG</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Mode Terang / Gelap & Pintasan Kas Banner -->
+      <div class="flex items-center gap-2">
+        <button onclick="openBannerPackageModal()" title="Pasang Banner / Kas Alumni" class="px-2.5 py-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+          <i class="fa-solid fa-bullhorn"></i>
+          <span class="hidden sm:inline">Iklan</span>
+        </button>
+        <button onclick="toggleDarkMode()" aria-label="Ganti Tema Terang/Gelap" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-amber-300 active:scale-95 transition">
+          <i id="themeIcon" class="fa-solid fa-moon text-base"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         3. DRAWER MENU NAVIGASI SAMPING (HAMBURGER MENU)
+    ====================================================================== -->
+    <div id="navDrawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-300"></div>
+    <aside id="navDrawer" class="absolute top-0 left-0 bottom-0 w-72 max-w-[82%] bg-white dark:bg-slate-900 z-50 transform -translate-x-full transition-transform duration-300 flex flex-col border-r border-slate-200 dark:border-slate-800 shadow-2xl">
+      <!-- Header Drawer + Info Jumlah Alumni Terdaftar -->
+      <div class="p-4 bg-gradient-to-br from-indigo-600 to-indigo-800 text-white">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Menu Utama</span>
+          <button onclick="toggleDrawer(false)" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Kartu Statistik Jumlah Alumni Terdaftar & Online -->
+        <div class="bg-white/15 backdrop-blur-md rounded-2xl p-3 border border-white/20">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] text-indigo-100">Alumni Terdaftar</p>
+              <p class="text-xl font-extrabold" id="drawerTotalAlumni">12 Orang</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-users"></i>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-[11px]">
+            <span class="flex items-center gap-1.5 text-emerald-300 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="drawerOnlineAlumni">18</span> Sedang Online
+            </span>
+            <span id="drawerPendingBadge" class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-bold text-[10px]">
+              1 Pending
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Menu Navigasi -->
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1 no-scrollbar">
+        <button onclick="navigateTo('home')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300">
+          <i class="fa-solid fa-table-cells w-5 text-center"></i>
+          <span>Beranda (Grid Alumni)</span>
+        </button>
+
+        <button onclick="navigateTo('register')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-user-plus w-5 text-center text-emerald-500"></i>
+          <span>Daftar Alumni Baru</span>
+        </button>
+
+        <button onclick="openBannerPackageModal(); toggleDrawer(false);" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-rectangle-ad w-5 text-center text-amber-500"></i>
+          <span>Pasang Banner / Kas</span>
+        </button>
+
+        <button onclick="navigateTo('info')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-newspaper w-5 text-center text-sky-500"></i>
+          <span>Info & Pengumuman</span>
+        </button>
+
+        <button onclick="navigateTo('saran')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-comment-dots w-5 text-center text-purple-500"></i>
+          <span>Form Saran Pengurus</span>
+        </button>
+
+        <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+        <p class="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Fitur Harian & Ibadah</p>
+
+        <button onclick="navigateTo('pribadi')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-mosque w-5 text-center text-teal-500"></i>
+          <span>Pribadi Hub (Shalat & Qur'an)</span>
+        </button>
+
+        <div class="my-2 border-t border-slate-200 dark:border-slate-800"></div>
+        <p class="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Manajemen & Sistem</p>
+
+        <button onclick="navigateTo('admin1')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-user-shield w-5 text-center text-rose-500"></i>
+          <span>Admin 1 (Pengurus CRUD)</span>
+        </button>
+
+        <button onclick="navigateTo('admin2')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-sliders w-5 text-center text-indigo-500"></i>
+          <span>Admin 2 (Tim App CRUD)</span>
+        </button>
+      </nav>
+
+      <!-- Footer Drawer: Toggle Mode & Info Arsitektur -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Cloudflare + GAS + Sheets</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold">v1.0 Free</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         4. KONTEN UTAMA (SCROLLABLE AREA)
+    ====================================================================== -->
+    <main id="mainScrollArea" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+      <!-- ===================================================================
+           HALAMAN 1: BERANDA (BANNER SLIDER + FILTER KELAS 1-3 + GRID IG)
+      ==================================================================== -->
+      <section id="view-home" class="view-section space-y-4">
+        
+        <!-- A. BANNER SLIDER ATAS (JUMLAH SLIDE 3, 4, ATAU 5 DIATUR ADMIN 1) -->
+        <div class="px-3 pt-3">
+          <div class="relative rounded-2xl overflow-hidden shadow-md border border-slate-200 dark:border-slate-800 bg-slate-900 aspect-[16/8]">
+            <div id="bannerTrack" class="flex h-full transition-transform duration-500 ease-out">
+              <!-- Slide dirender dinamis via JS -->
+            </div>
+
+            <!-- Kontrol Prev / Next -->
+            <button onclick="prevBanner()" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-xs backdrop-blur-xs">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button onclick="nextBanner()" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center text-xs backdrop-blur-xs">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+
+            <!-- Indikator Dots & Tombol Info Paket Tayang -->
+            <div class="absolute bottom-2 left-3 right-3 flex items-center justify-between">
+              <div id="bannerDots" class="flex items-center gap-1.5"></div>
+              <button onclick="openBannerPackageModal()" class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[10px] shadow flex items-center gap-1 active:scale-95 transition">
+                <i class="fa-solid fa-plus-circle"></i> Pasang Banner / Kas
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- B. PENCARIAN & FILTER KELAS 1, KELAS 2, KELAS 3 -->
+        <div class="px-3 space-y-2">
+          <!-- Search Bar -->
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="searchInput" oninput="filterAlumni()" placeholder="Cari nama alumni, profesi, atau usaha..." class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="clearSearchBtn" onclick="resetFilters()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+          </div>
+
+          <!-- Grid 3 Dropdown Filter Kelas (Kelas 1, Kelas 2, Kelas 3) -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <select id="filterKelas1" onchange="filterAlumni()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Kelas 1 (Semua)</option>
+            </select>
+
+            <select id="filterKelas2" onchange="filterAlumni()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Kelas 2 (Semua)</option>
+            </select>
+
+            <select id="filterKelas3" onchange="filterAlumni()" class="w-full px-2 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Kelas 3 (Semua)</option>
+            </select>
+          </div>
+
+          <!-- Bar Info Hasil Filter -->
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 px-1">
+            <span>Menampilkan <strong id="visibleCount" class="text-slate-800 dark:text-slate-200">0</strong> alumni</span>
+            <button onclick="resetFilters()" class="text-indigo-600 dark:text-indigo-400 font-medium hover:underline">Reset Filter</button>
+          </div>
+        </div>
+
+        <!-- C. GRID ALUMNI 3 KOLOM ALA INSTAGRAM FEED -->
+        <div class="px-3">
+          <!-- Header Ala Poster Feed IG -->
+          <div class="mb-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white text-center border border-indigo-500/30 shadow-sm">
+            <p class="text-[10px] tracking-[0.2em] uppercase text-indigo-300 font-semibold">Direktori Angkatan</p>
+            <h3 class="text-sm font-extrabold tracking-wide">KELUARGA BESAR ALUMNI</h3>
+          </div>
+
+          <!-- Kontainer Grid 3 Kolom -->
+          <div id="alumniGrid" class="grid grid-cols-3 gap-2">
+            <!-- Kartu alumni dirender oleh JavaScript -->
+          </div>
+
+          <!-- State Kosong Jika Tidak Ditemukan -->
+          <div id="emptyState" class="hidden py-12 text-center">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-xl">
+              <i class="fa-solid fa-user-slash"></i>
+            </div>
+            <p class="text-sm font-semibold">Alumni tidak ditemukan</p>
+            <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau filter kelas.</p>
+          </div>
+        </div>
+
+        <!-- D. FOOTER COPYRIGHT (DINAMIS VIA CRUD ADMIN 2) -->
+        <footer class="mt-6 pt-4 pb-3 px-4 border-t border-slate-200 dark:border-slate-800 text-center">
+          <p id="footerCopyrightText" class="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+            © 2026 Ikatan Alumni SMAN Nusantara. Dikembangkan oleh Tim IT Alumni.
+          </p>
+          <p id="footerSubText" class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+            Cloudflare Pages • Google Apps Script • Google Sheets
+          </p>
+        </footer>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 2: FORM PENDAFTARAN ALUMNI BARU (MODERASI ADMIN 1)
+      ==================================================================== -->
+      <section id="view-register" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i class="fa-solid fa-user-plus"></i> Pendaftaran Alumni Baru
+          </h2>
+          <p class="text-xs text-emerald-100 mt-1">
+            Data yang dikirim akan masuk antrean verifikasi <strong>Admin 1 (Pengurus)</strong> sebelum tampil di grid utama.
+          </p>
+        </div>
+
+        <form id="registerForm" onsubmit="submitAlumniRegistration(event)" class="space-y-3 bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Lengkap & Gelar *</label>
+            <input type="text" id="regNama" required placeholder="Contoh: Dr. Ahmad Fauzi, M.Kom" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+
+          <!-- Pilihan Kelas 1, Kelas 2, Kelas 3 -->
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold mb-1">Kelas 1 *</label>
+              <select id="regKelas1" required class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold mb-1">Kelas 2 *</label>
+              <select id="regKelas2" required class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold mb-1">Kelas 3 *</label>
+              <select id="regKelas3" required class="w-full px-2 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></select>
+            </div>
+          </div>
+
+          <!-- Privasi Alamat: Wilayah Publik vs Alamat Lengkap Privat -->
+          <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900 space-y-2">
+            <p class="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-lock"></i> Pengaturan Privasi Domisili
+            </p>
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">
+              Untuk keamanan, publik hanya melihat <strong>Kelurahan, Kecamatan, & Kota/Kabupaten</strong>.
+            </p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input type="text" id="regKelurahan" required placeholder="Kelurahan *" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+              <input type="text" id="regKecamatan" required placeholder="Kecamatan *" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+              <input type="text" id="regKota" required placeholder="Kota/Kab *" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+            <input type="text" id="regAlamatPrivat" placeholder="Alamat lengkap (Privat, hanya untuk database pengurus)" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+
+          <!-- Profesi & Kegiatan Saat Ini -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Kategori Kegiatan *</label>
+              <select id="regKategoriProfesi" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                <option value="Wirausaha / UMKM">Wirausaha / UMKM</option>
+                <option value="ASN / BUMN / TNI-Polri">ASN / BUMN / TNI-Polri</option>
+                <option value="Karyawan Swasta">Karyawan Swasta</option>
+                <option value="Tenaga Medis / Kesehatan">Tenaga Medis / Kesehatan</option>
+                <option value="Pendidik / Akademisi">Pendidik / Akademisi</option>
+                <option value="Profesional / Konsultan">Profesional / Konsultan</option>
+                <option value="Ibu Rumah Tangga">Ibu Rumah Tangga</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jabatan / Profesi *</label>
+              <input type="text" id="regProfesi" required placeholder="Misal: Dokter Umum / Owner" class="w-full px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+          </div>
+
+          <!-- Upload / URL Foto Profil -->
+          <div>
+            <label class="block text-xs font-semibold mb-1">Foto Profil (Auto-Compress WebP)</label>
+            <input type="file" id="regFotoFile" accept="image/*" onchange="previewUploadedImage(this, 'regFotoPreview')" class="w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 dark:file:bg-indigo-900/50 dark:file:text-indigo-300" />
+            <img id="regFotoPreview" class="hidden mt-2 w-20 h-20 object-cover rounded-xl border border-slate-300" alt="Preview Foto" />
+          </div>
+
+          <!-- Etalase Usaha Produk / Jasa (Opsional) -->
+          <div class="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/50 space-y-2">
+            <label class="flex items-center justify-between text-xs font-bold text-amber-800 dark:text-amber-300">
+              <span><i class="fa-solid fa-store mr-1"></i> Punya Usaha Produk / Jasa?</span>
+              <input type="checkbox" id="regHasUsaha" onchange="document.getElementById('usahaFields').classList.toggle('hidden', !this.checked)" class="rounded text-amber-600" />
+            </label>
+            <div id="usahaFields" class="hidden space-y-2 pt-1">
+              <input type="text" id="regNamaUsaha" placeholder="Nama Usaha / Brand" class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+              <textarea id="regDeskripsiUsaha" rows="2" placeholder="Deskripsi singkat produk atau jasa yang ditawarkan..." class="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+              <div>
+                <label class="block text-[11px] font-medium mb-1">Upload Gambar Brosur Usaha</label>
+                <input type="file" id="regBrosurFile" accept="image/*" onchange="previewUploadedImage(this, 'regBrosurPreview')" class="w-full text-xs" />
+                <img id="regBrosurPreview" class="hidden mt-2 w-full h-28 object-cover rounded-lg border" alt="Preview Brosur" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Pengaturan Kontak & Privasi WA / Sosmed / Web -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <p class="text-xs font-bold">Kontak & Tautan (Atur Tampil / Sembunyi)</p>
+            
+            <!-- WhatsApp -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-medium"><i class="fa-brands fa-whatsapp text-emerald-500 mr-1"></i> Nomor WhatsApp</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold cursor-pointer">
+                  <input type="checkbox" id="regShowWa" checked class="rounded text-emerald-600" /> Izinkan Tombol WA
+                </label>
+              </div>
+              <input type="tel" id="regWa" placeholder="6281234567890 (Nomor tidak ditampilkan mentah)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+
+            <!-- Sosial Media -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-medium"><i class="fa-brands fa-instagram text-pink-500 mr-1"></i> Link Media Sosial</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold cursor-pointer">
+                  <input type="checkbox" id="regShowSosmed" checked class="rounded text-indigo-600" /> Tampilkan
+                </label>
+              </div>
+              <input type="url" id="regSosmed" placeholder="https://instagram.com/username" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+
+            <!-- Website -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <label class="text-[11px] font-medium"><i class="fa-solid fa-globe text-sky-500 mr-1"></i> Link Website / Katalog</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold cursor-pointer">
+                  <input type="checkbox" id="regShowWeb" class="rounded text-indigo-600" /> Tampilkan
+                </label>
+              </div>
+              <input type="url" id="regWeb" placeholder="https://websiteusaha.com" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-lg shadow-indigo-600/25 active:scale-98 transition">
+            <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Pendaftaran ke Moderasi Admin 1
+          </button>
+        </form>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 3: INFO & PENGUMUMAN
+      ==================================================================== -->
+      <section id="view-info" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-sky-600 to-indigo-700 rounded-2xl p-4 text-white shadow">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i class="fa-solid fa-bullhorn"></i> Info Update & Pengumuman
+          </h2>
+          <p class="text-xs text-sky-100 mt-1">Agenda reuni, bakti sosial, dan laporan kas alumni terbaru.</p>
+        </div>
+
+        <div id="infoListContainer" class="space-y-3">
+          <!-- Dirender dinamis via JS -->
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 4: FORM SARAN KEPADA PENGURUS
+      ==================================================================== -->
+      <section id="view-saran" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-700 rounded-2xl p-4 text-white shadow">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i class="fa-solid fa-envelope-open-text"></i> Kotak Saran Pengurus
+          </h2>
+          <p class="text-xs text-purple-100 mt-1">Sampaikan ide kegiatan, masukan aplikasi, atau usulan program alumni.</p>
+        </div>
+
+        <form onsubmit="submitSaranForm(event)" class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Pengirim (Opsional / Bisa Anonim)</label>
+            <input type="text" id="saranNama" placeholder="Kosongkan jika ingin anonim" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Kategori Masukan</label>
+            <select id="saranKategori" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+              <option value="Kegiatan & Reuni">Kegiatan & Reuni</option>
+              <option value="Sosial & Kas Alumni">Sosial & Kas Alumni</option>
+              <option value="Fitur Aplikasi">Pengembangan Fitur Aplikasi</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Isi Saran / Masukan *</label>
+            <textarea id="saranIsi" rows="4" required placeholder="Tuliskan saran terbaikmu untuk kemajuan ikatan alumni..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow">
+            <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Saran ke Pengurus
+          </button>
+        </form>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 5: PRIBADI HUB (JADWAL SHALAT, ARAH KIBLAT, AL-QUR'AN 114 SURAH + MUROTTAL)
+      ==================================================================== -->
+      <section id="view-pribadi" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-br from-teal-700 via-emerald-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Pribadi Hub</span>
+              <h2 class="text-lg font-extrabold">Ruang Ibadah Harian</h2>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-xl">
+              <i class="fa-solid fa-kaaba text-amber-300"></i>
+            </div>
+          </div>
+
+          <!-- Sub-Tab Navigasi Pribadi Hub -->
+          <div class="grid grid-cols-3 gap-1.5 mt-4 bg-black/25 p-1 rounded-xl">
+            <button onclick="switchPribadiTab('shalat')" id="tabBtn-shalat" class="pribadi-tab-btn py-2 rounded-lg text-xs font-bold bg-white text-teal-900 shadow">
+              <i class="fa-solid fa-clock mr-1"></i> Shalat
+            </button>
+            <button onclick="switchPribadiTab('kiblat')" id="tabBtn-kiblat" class="pribadi-tab-btn py-2 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-white/10">
+              <i class="fa-solid fa-compass mr-1"></i> Kiblat
+            </button>
+            <button onclick="switchPribadiTab('quran')" id="tabBtn-quran" class="pribadi-tab-btn py-2 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-white/10">
+              <i class="fa-solid fa-book-quran mr-1"></i> Qur'an
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB A: JADWAL SHALAT -->
+        <div id="pribadi-shalat" class="pribadi-panel space-y-3">
+          <div class="bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-3">
+              <label class="text-xs font-bold text-slate-600 dark:text-slate-300">
+                <i class="fa-solid fa-location-dot text-rose-500 mr-1"></i> Wilayah Kota/Kab
+              </label>
+              <select id="prayerCitySelect" onchange="updatePrayerTimes()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+                <option value="jakarta">DKI Jakarta</option>
+                <option value="serang" selected>Serang / Banten</option>
+                <option value="bandung">Kota Bandung</option>
+                <option value="semarang">Kota Semarang</option>
+                <option value="surabaya">Kota Surabaya</option>
+                <option value="yogyakarta">DI Yogyakarta</option>
+                <option value="makassar">Kota Makassar</option>
+                <option value="medan">Kota Medan</option>
+              </select>
+            </div>
+
+            <div id="prayerTimesList" class="space-y-2">
+              <!-- Jadwal shalat dirender JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: ARAH KIBLAT INTERAKTIF -->
+        <div id="pribadi-kiblat" class="pribadi-panel hidden space-y-3">
+          <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
+            <h3 class="text-sm font-bold">Penunjuk Arah Kiblat</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Arah Ka'bah Wilayah Indonesia: <strong>~295° Barat Laut</strong></p>
+
+            <!-- Kompas Visual -->
+            <div class="relative w-52 h-52 mx-auto my-5 rounded-full border-4 border-teal-600/30 bg-slate-50 dark:bg-slate-900 flex items-center justify-center shadow-inner">
+              <span class="absolute top-2 text-[11px] font-extrabold text-rose-500">U</span>
+              <span class="absolute bottom-2 text-[11px] font-bold text-slate-400">S</span>
+              <span class="absolute right-3 text-[11px] font-bold text-slate-400">T</span>
+              <span class="absolute left-3 text-[11px] font-bold text-slate-400">B</span>
+
+              <!-- Piringan Kompas Berputar -->
+              <div id="compassDial" class="compass-needle w-40 h-40 relative flex items-center justify-center" style="transform: rotate(-65deg);">
+                <div class="w-1.5 h-32 bg-gradient-to-t from-slate-300 via-teal-500 to-amber-400 rounded-full relative">
+                  <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-slate-900 text-amber-400 border-2 border-amber-400 flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-kaaba text-xs"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kalibrasi / Simulasi Orientasi HP -->
+            <div class="space-y-2">
+              <label class="block text-[11px] text-slate-500">Simulasi Putar Arah HP (<span id="compassDegLabel">0°</span>)</label>
+              <input type="range" min="0" max="360" value="0" oninput="simulateCompass(this.value)" class="w-full accent-teal-600" />
+              <button onclick="enableDeviceCompass()" class="mt-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">
+                <i class="fa-solid fa-compass mr-1"></i> Aktifkan Sensor Kompas HP
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB C: AL-QUR'AN 114 SURAH & MUROTTAL -->
+        <div id="pribadi-quran" class="pribadi-panel hidden space-y-3">
+          <!-- Pemutar Audio Murottal Mini -->
+          <div class="bg-slate-900 text-white p-3.5 rounded-2xl border border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[10px] text-emerald-400 uppercase font-bold">Audio Murottal (Mishary Rashid)</p>
+                <p id="murottalTitle" class="text-xs font-bold">1. Al-Fatihah (Pembukaan)</p>
+              </div>
+              <button onclick="toggleMurottalPlay()" id="murottalPlayBtn" class="w-10 h-10 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center font-bold shadow">
+                <i class="fa-solid fa-play"></i>
+              </button>
+            </div>
+            <audio id="quranAudioPlayer" preload="none" onended="resetAudioBtn()" class="w-full h-8"></audio>
+          </div>
+
+          <!-- Pencarian 114 Surah -->
+          <div class="relative">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="surahSearchInput" oninput="renderSurahList()" placeholder="Cari dari 114 surah (misal: Yasin, Al-Kahfi, Al-Mulk)..." class="w-full pl-8 pr-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+
+          <!-- Daftar 114 Surah -->
+          <div id="surahListContainer" class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+            <!-- 114 Surah dirender otomatis oleh JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 6: ADMIN 1 (PENGURUS — MODERASI, ALUMNI, BANNER SLIDER, PENGUMUMAN)
+      ==================================================================== -->
+      <section id="view-admin1" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-rose-600 to-red-700 rounded-2xl p-4 text-white shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-rose-200 font-bold">Dashboard Pengurus</span>
+              <h2 class="text-base font-extrabold">Admin 1 — CRUD & Moderasi</h2>
+            </div>
+            <i class="fa-solid fa-user-shield text-2xl text-rose-200"></i>
+          </div>
+        </div>
+
+        <!-- 1. Pengaturan Jumlah Slide Banner (3, 4, atau 5) & Tarif Kas Alumni -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <i class="fa-solid fa-images mr-1"></i> Pengaturan Banner Slider & Paket Kas
+          </h3>
+
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-medium">Jumlah Slide Aktif di Beranda:</label>
+            <select id="adminBannerCount" onchange="updateBannerSlotCount(this.value)" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+              <option value="3">3 Slide</option>
+              <option value="4" selected>4 Slide</option>
+              <option value="5">5 Slide</option>
+            </select>
+          </div>
+
+          <!-- Edit Tarif Paket Tayang (15, 30, 60 Hari, Seikhlasnya) -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
+            <p class="text-[11px] font-semibold text-slate-500">Tarif Tayang Banner (Masuk Kas Alumni):</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400">15 Hari (Rp)</label>
+                <input type="text" id="tarif15" value="50.000" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400">30 Hari (Rp)</label>
+                <input type="text" id="tarif30" value="90.000" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400">60 Hari (Rp)</label>
+                <input type="text" id="tarif60" value="150.000" class="w-full px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+              </div>
+            </div>
+            <button onclick="saveBannerTariff()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs">
+              Simpan Tarif Paket Banner
+            </button>
+          </div>
+
+          <!-- Daftar Banner Aktif -->
+          <div id="adminBannerList" class="space-y-2 pt-2"></div>
+        </div>
+
+        <!-- 2. Antrean Moderasi Pendaftaran Alumni Baru -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <i class="fa-solid fa-user-check mr-1"></i> Moderasi Alumni Pending
+            </h3>
+            <span id="adminPendingCounter" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-bold">1 Menunggu</span>
+          </div>
+          <div id="adminPendingList" class="space-y-2"></div>
+        </div>
+
+        <!-- 3. Kelola Data Alumni Terdaftar (Hapus / Edit Ringkas) -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            <i class="fa-solid fa-users-gear mr-1"></i> CRUD Data Alumni Aktif
+          </h3>
+          <div id="adminAlumniCrudList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <!-- 4. Posting Info / Pengumuman Baru -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+            <i class="fa-solid fa-plus-circle mr-1"></i> Posting Pengumuman Baru
+          </h3>
+          <input type="text" id="newInfoTitle" placeholder="Judul Pengumuman..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          <textarea id="newInfoBody" rows="2" placeholder="Isi ringkas pengumuman..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+          <button onclick="addAnnouncement()" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs">
+            Publikasikan Pengumuman
+          </button>
+        </div>
+
+        <!-- 5. Kotak Saran Masuk -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
+            <i class="fa-solid fa-inbox mr-1"></i> Saran Masuk dari Alumni
+          </h3>
+          <div id="adminSaranList" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           HALAMAN 7: ADMIN 2 (TIM APP — INTRO BULAT/KOTAK & FOOTER COPYRIGHT)
+      ==================================================================== -->
+      <section id="view-admin2" class="view-section hidden p-4 space-y-4">
+        <div class="bg-gradient-to-r from-indigo-600 to-violet-700 rounded-2xl p-4 text-white shadow">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-indigo-200 font-bold">Konfigurasi Sistem</span>
+              <h2 class="text-base font-extrabold">Admin 2 — Tim App CRUD</h2>
+            </div>
+            <i class="fa-solid fa-sliders text-2xl text-indigo-200"></i>
+          </div>
+        </div>
+
+        <!-- CRUD Tampilan Intro 5 Detik -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Pengaturan Layar Intro (5 Detik)
+          </h3>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Bentuk Bingkai Logo Intro</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setLogoShape('circle')" id="btnShapeCircle" class="py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+                <i class="fa-solid fa-circle mr-1"></i> Logo Bulat
+              </button>
+              <button type="button" onclick="setLogoShape('square')" id="btnShapeSquare" class="py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">
+                <i class="fa-solid fa-square mr-1"></i> Logo Kotak
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Judul Utama Intro & Header</label>
+            <input type="text" id="cfgTitleInput" value="IKATAN ALUMNI SMAN NUSANTARA" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tagline Intro</label>
+            <input type="text" id="cfgTaglineInput" value="Menyambung Silaturahmi, Menguatkan Sinergi, & Berbagi Manfaat Lintas Generasi" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+
+          <div class="flex gap-2">
+            <button onclick="saveIntroConfig()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
+              Simpan Intro
+            </button>
+            <button onclick="replaySplash()" class="px-3.5 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">
+              <i class="fa-solid fa-play mr-1"></i> Tes Intro 5d
+            </button>
+          </div>
+        </div>
+
+        <!-- CRUD Footer Copyright -->
+        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <i class="fa-solid fa-copyright mr-1"></i> CRUD Footer Copyright
+          </h3>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Teks Utama Copyright</label>
+            <input type="text" id="cfgCopyrightMain" value="© 2026 Ikatan Alumni SMAN Nusantara. Dikembangkan oleh Tim IT Alumni." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Sub-teks / Keterangan Infrastruktur</label>
+            <input type="text" id="cfgCopyrightSub" value="Cloudflare Pages • Google Apps Script • Google Sheets" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <button onclick="saveFooterCopyright()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+            Update Footer Copyright
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =====================================================================
+         5. FOOTER MELAYANG (FLOATING BOTTOM NAVIGATION BAR)
+    ====================================================================== -->
+    <div class="absolute bottom-3 left-3 right-3 z-30">
+      <nav class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border border-slate-200/90 dark:border-slate-700/90 rounded-2xl shadow-xl shadow-slate-950/15 px-2 py-1.5 grid grid-cols-4 gap-1">
+        <button onclick="navigateTo('home')" id="fnav-home" class="fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/60 transition">
+          <i class="fa-solid fa-table-cells text-sm"></i>
+          <span class="text-[10px] font-bold mt-0.5">Beranda</span>
+        </button>
+
+        <button onclick="navigateTo('register')" id="fnav-register" class="fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 transition">
+          <i class="fa-solid fa-user-plus text-sm"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Daftar</span>
+        </button>
+
+        <button onclick="navigateTo('pribadi')" id="fnav-pribadi" class="fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-teal-600 transition">
+          <i class="fa-solid fa-mosque text-sm"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Pribadi Hub</span>
+        </button>
+
+        <button onclick="navigateTo('info')" id="fnav-info" class="fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-sky-600 transition">
+          <i class="fa-solid fa-bullhorn text-sm"></i>
+          <span class="text-[10px] font-semibold mt-0.5">Info</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- =====================================================================
+         6. CUSTOM MODAL 1: PROFIL PRIBADI ALUMNI & ETALASE USAHA (SAAT GRID DIKLIK)
+    ====================================================================== -->
+    <div id="profileModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+      <div class="w-full max-w-[390px] max-h-[88vh] overflow-y-auto no-scrollbar bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden animate-fadeIn">
+        <!-- Header Foto Profil Besar -->
+        <div class="relative h-56 bg-slate-800">
+          <img id="modalFoto" src="" alt="Foto Alumni" class="w-full h-full object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent"></div>
+          <button onclick="closeModal('profileModal')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-xs">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+
+          <!-- Nama & Badge Kelas di atas foto -->
+          <div class="absolute bottom-3 left-4 right-4 text-white">
+            <div class="flex flex-wrap gap-1 mb-1.5" id="modalKelasBadges"></div>
+            <h3 id="modalNama" class="text-lg font-extrabold leading-tight">Nama Alumni</h3>
+          </div>
+        </div>
+
+        <!-- Body Profil Pribadi -->
+        <div class="p-4 space-y-3.5">
+          <!-- Kotak Ikon Kegiatan Saat Ini / Profesi -->
+          <div class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg shrink-0">
+              <i id="modalProfesiIcon" class="fa-solid fa-briefcase"></i>
+            </div>
+            <div>
+              <p class="text-[10px] uppercase tracking-wider font-bold text-indigo-600 dark:text-indigo-400" id="modalKategoriProfesi">Profesi / Kegiatan</p>
+              <p class="text-xs font-bold text-slate-900 dark:text-white" id="modalProfesi">Jabatan</p>
+            </div>
+          </div>
+
+          <!-- Wilayah Domisili (Hanya Kelurahan, Kecamatan, Kota/Kab) -->
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+            <i class="fa-solid fa-location-dot text-rose-500 mt-0.5"></i>
+            <div>
+              <p class="text-[10px] font-semibold text-slate-400 uppercase">Domisili (Wilayah Publik)</p>
+              <p id="modalWilayah" class="text-xs font-semibold text-slate-700 dark:text-slate-200">Kelurahan, Kecamatan, Kota</p>
+            </div>
+          </div>
+
+          <!-- Display Usaha Produk / Jasa & Brosur (Jika Ada) -->
+          <div id="modalUsahaSection" class="hidden p-3.5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                <i class="fa-solid fa-store mr-1"></i> Etalase Usaha Alumni
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold">Produk / Jasa</span>
+            </div>
+            <h4 id="modalNamaUsaha" class="text-sm font-bold text-slate-900 dark:text-white">Nama Usaha</h4>
+            <p id="modalDeskripsiUsaha" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+            <div class="rounded-xl overflow-hidden border border-amber-200 dark:border-amber-800">
+              <img id="modalBrosurImg" src="" alt="Brosur Usaha" class="w-full h-40 object-cover" />
+            </div>
+          </div>
+
+          <!-- Tombol Kontak & Tautan Opsional (Sesuai Pilihan User: Tampil / Hidden) -->
+          <div id="modalContactButtons" class="space-y-2 pt-1">
+            <!-- Dirender dinamis berdasarkan izin user -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         7. CUSTOM MODAL 2: POPUP PAKET TAYANG BANNER & KAS ALUMNI (15/30/60 HARI / SEIKHLASNYA)
+    ====================================================================== -->
+    <div id="bannerPackageModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs">
+      <div class="w-full max-w-[390px] max-h-[88vh] overflow-y-auto no-scrollbar bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[10px] font-extrabold uppercase">Promosi & Kas Alumni</span>
+            <h3 class="text-base font-extrabold mt-1">Pasang Banner Slider Atas</h3>
+          </div>
+          <button onclick="closeModal('bannerPackageModal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Promosikan usaha produk/jasa alumni atau ucapan kegiatan di banner utama aplikasi. <strong>100% kontribusi masuk ke Kas Alumni</strong>.
+        </p>
+
+        <!-- Pilihan Paket Tayang: 15 Hari, 30 Hari, 60 Hari, atau Seikhlasnya -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div onclick="selectBannerPlan('15 Hari', document.getElementById('tarif15').value)" class="cursor-pointer p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-amber-500 transition bg-slate-50 dark:bg-slate-800/60">
+            <p class="text-[11px] font-bold text-slate-500">Paket Hemat</p>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">15 Hari</p>
+            <p class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">Rp <span id="modalPrice15">50.000</span></p>
+          </div>
+
+          <div onclick="selectBannerPlan('30 Hari', document.getElementById('tarif30').value)" class="cursor-pointer p-3 rounded-2xl border-2 border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 relative">
+            <span class="absolute -top-2 right-2 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold">Populer</span>
+            <p class="text-[11px] font-bold text-amber-700 dark:text-amber-300">Paket Bulanan</p>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">30 Hari</p>
+            <p class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">Rp <span id="modalPrice30">90.000</span></p>
+          </div>
+
+          <div onclick="selectBannerPlan('60 Hari', document.getElementById('tarif60').value)" class="cursor-pointer p-3 rounded-2xl border-2 border-slate-200 dark:border-slate-700 hover:border-amber-500 transition bg-slate-50 dark:bg-slate-800/60">
+            <p class="text-[11px] font-bold text-slate-500">Paket Ekstra</p>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">60 Hari</p>
+            <p class="text-xs font-bold text-amber-600 dark:text-amber-400 mt-1">Rp <span id="modalPrice60">150.000</span></p>
+          </div>
+
+          <div onclick="selectBannerPlan('Seikhlasnya', 'Seikhlasnya (Kas Alumni)')" class="cursor-pointer p-3 rounded-2xl border-2 border-emerald-500/60 hover:border-emerald-500 transition bg-emerald-50/60 dark:bg-emerald-950/30">
+            <p class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Donasi Sosial</p>
+            <p class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">Seikhlasnya</p>
+            <p class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1">Untuk Kas Alumni</p>
+          </div>
+        </div>
+
+        <!-- Form Singkat Pengajuan Banner -->
+        <form onsubmit="submitBannerOrder(event)" class="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Paket Dipilih</label>
+            <input type="text" id="selectedBannerPlanInput" readonly value="30 Hari — Rp 90.000" class="w-full px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs font-bold text-amber-700 dark:text-amber-300" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Nama Pemasang / Usaha *</label>
+            <input type="text" id="bannerOrderName" required placeholder="Contoh: Batik Nusantara - Budi (3-A1-2)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1">Judul Singkat Banner *</label>
+            <input type="text" id="bannerOrderTitle" required placeholder="Contoh: Diskon 20% Khusus Alumni!" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">
+            <i class="fa-brands fa-whatsapp mr-1.5"></i> Ajukan & Konfirmasi ke Pengurus
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         8. CUSTOM MODAL 3: NOTIFIKASI / PESAN SISTEM (PENGGANTI ALERT BROWSER)
+    ====================================================================== -->
+    <div id="toastModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
+      <div class="w-full max-w-[330px] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-700 p-5 text-center shadow-2xl space-y-3">
+        <div id="toastIconWrapper" class="w-12 h-12 mx-auto rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-xl">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h4 id="toastTitle" class="text-sm font-extrabold">Berhasil!</h4>
+        <p id="toastMessage" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+        <button onclick="closeModal('toastModal')" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs">
+          Mengerti
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =======================================================================
+       JAVASCRIPT LOGIC (STATE, SPLASH, SLIDER, FILTER KELAS, ALUMNI, PRIBADI HUB, ADMIN)
+  ======================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. DATA MASTER KELAS (SESUAI SPESIFIKASI)
+    // =========================================================================
+    const KELAS_1_LIST = Array.from({ length: 18 }, (_, i) => `1-${i + 1}`);
+    const KELAS_2_LIST = [
+      ...Array.from({ length: 7 }, (_, i) => `2-A1-${i + 1}`),
+      ...Array.from({ length: 7 }, (_, i) => `2-A2-${i + 1}`),
+      ...Array.from({ length: 5 }, (_, i) => `2-A3-${i + 1}`),
+    ];
+    const KELAS_3_LIST = [
+      ...Array.from({ length: 7 }, (_, i) => `3-A1-${i + 1}`),
+      ...Array.from({ length: 7 }, (_, i) => `3-A2-${i + 1}`),
+      ...Array.from({ length: 5 }, (_, i) => `3-A3-${i + 1}`),
+    ];
+
+    // =========================================================================
+    // 2. DATA MOCK / STATE APLIKASI (SIAP DIHUBUNGKAN KE API GAS + SHEETS)
+    // =========================================================================
+    let appState = {
+      activeBannerCount: 4, // Bisa diatur 3, 4, atau 5 dari Admin 1
+      banners: [
+        {
+          id: 1,
+          title: "REUNI AKBAR LINTAS ANGKATAN 2026",
+          subtitle: "Sabtu, 22 Agustus 2026 • Aula Utama Kampus",
+          tag: "AGENDA RESMI",
+          paket: "Pengurus",
+          bg: "from-indigo-700 via-blue-800 to-slate-900"
+        },
+        {
+          id: 2,
+          title: "KLINIK GIGI SEHAT — DRG. RINA",
+          subtitle: "Gratis Konsultasi & Scaling Diskon 30% Khusus Alumni",
+          tag: "USAHA ALUMNI • 30 HARI",
+          paket: "30 Hari",
+          bg: "from-emerald-700 via-teal-800 to-slate-900"
+        },
+        {
+          id: 3,
+          title: "KOPI ROASTERY NUSANTARA",
+          subtitle: "Biji Kopi Pilihan Nusantara • Kirim Seluruh Indonesia",
+          tag: "UMKM ALUMNI • 60 HARI",
+          paket: "60 Hari",
+          bg: "from-amber-700 via-orange-800 to-slate-900"
+        },
+        {
+          id: 4,
+          title: "DONASI BEASISWA ANAK ALUMNI",
+          subtitle: "Salurkan Infaq & Kas Sosial Melalui Bendahara Ikatan",
+          tag: "KAS SOSIAL • SEIKHLASNYA",
+          paket: "Seikhlasnya",
+          bg: "from-purple-700 via-fuchsia-800 to-slate-900"
+        },
+        {
+          id: 5,
+          title: "BENGKEL & AUTOCARE MANDIRI",
+          subtitle: "Servis Berkala & Tune Up • Garansi Resmi",
+          tag: "MITRA ALUMNI • 15 HARI",
+          paket: "15 Hari",
+          bg: "from-rose-700 via-red-800 to-slate-900"
+        }
+      ],
+      alumni: [
+        {
+          id: 101,
+          nama: "drg. Rina Maharani",
+          kelas1: "1-2",
+          kelas2: "2-A1-1",
+          kelas3: "3-A1-1",
+          foto: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Sumurpecung",
+          kecamatan: "Serang",
+          kota: "Kota Serang",
+          kategoriProfesi: "Tenaga Medis / Kesehatan",
+          profesi: "Dokter Gigi & Owner Klinik",
+          hasUsaha: true,
+          namaUsaha: "Klinik Gigi Sehat Bersama",
+          deskripsiUsaha: "Layanan perawatan gigi keluarga, behel, bleaching, dan konsultasi kesehatan gigi anak.",
+          brosur: "https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567801",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "https://klinikgigisehat.example.com",
+          showWeb: true,
+          status: "APPROVED"
+        },
+        {
+          id: 102,
+          nama: "Budi Santoso, S.T.",
+          kelas1: "1-5",
+          kelas2: "2-A2-3",
+          kelas3: "3-A2-2",
+          foto: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Bintaro",
+          kecamatan: "Pesanggrahan",
+          kota: "Jakarta Selatan",
+          kategoriProfesi: "Wirausaha / UMKM",
+          profesi: "Founder Kopi Roastery",
+          hasUsaha: true,
+          namaUsaha: "Kopi Roastery Nusantara",
+          deskripsiUsaha: "Menyediakan biji kopi Arabika & Robusta sangrai segar untuk kafe maupun seduhan rumahan.",
+          brosur: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567802",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 103,
+          nama: "Siti Nurhaliza, S.Pd.",
+          kelas1: "1-10",
+          kelas2: "2-A3-2",
+          kelas3: "3-A3-1",
+          foto: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Cipocok Jaya",
+          kecamatan: "Cipocok Jaya",
+          kota: "Kota Serang",
+          kategoriProfesi: "Pendidik / Akademisi",
+          profesi: "Guru & Penulis Buku",
+          hasUsaha: false,
+          namaUsaha: "",
+          deskripsiUsaha: "",
+          brosur: "",
+          wa: "6281234567803",
+          showWa: false, // User memilih menyembunyikan WA
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 104,
+          nama: "Hendra Wijaya, S.E.",
+          kelas1: "1-14",
+          kelas2: "2-A3-4",
+          kelas3: "3-A3-4",
+          foto: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Kelapa Dua",
+          kecamatan: "Kelapa Dua",
+          kota: "Kab. Tangerang",
+          kategoriProfesi: "ASN / BUMN / TNI-Polri",
+          profesi: "Analis Keuangan BUMN",
+          hasUsaha: false,
+          namaUsaha: "",
+          deskripsiUsaha: "",
+          brosur: "",
+          wa: "6281234567804",
+          showWa: true,
+          sosmed: "",
+          showSosmed: false,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 105,
+          nama: "Dewi Lestari, S.Farm.",
+          kelas1: "1-1",
+          kelas2: "2-A1-4",
+          kelas3: "3-A1-3",
+          foto: "https://images.unsplash.com/photo-1594744803329-e58b31de8bf5?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Dago",
+          kecamatan: "Coblong",
+          kota: "Kota Bandung",
+          kategoriProfesi: "Wirausaha / UMKM",
+          profesi: "Apoteker & Skincare Formulator",
+          hasUsaha: true,
+          namaUsaha: "Lestari Herbal & Skincare",
+          deskripsiUsaha: "Produk perawatan kulit alami berizin BPOM, menerima maklon dan reseller alumni.",
+          brosur: "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567805",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "https://lestariherbal.example.com",
+          showWeb: true,
+          status: "APPROVED"
+        },
+        {
+          id: 106,
+          nama: "Agus Pratama, M.T.",
+          kelas1: "1-8",
+          kelas2: "2-A2-6",
+          kelas3: "3-A2-5",
+          foto: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Cilegon",
+          kecamatan: "Jombang",
+          kota: "Kota Cilegon",
+          kategoriProfesi: "Karyawan Swasta",
+          profesi: "Plant Engineer Industri",
+          hasUsaha: false,
+          namaUsaha: "",
+          deskripsiUsaha: "",
+          brosur: "",
+          wa: "6281234567806",
+          showWa: true,
+          sosmed: "",
+          showSosmed: false,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 107,
+          nama: "Nadia Putri, S.H.",
+          kelas1: "1-18",
+          kelas2: "2-A3-5",
+          kelas3: "3-A3-5",
+          foto: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Menteng",
+          kecamatan: "Menteng",
+          kota: "Jakarta Pusat",
+          kategoriProfesi: "Profesional / Konsultan",
+          profesi: "Advokat & Konsultan Hukum",
+          hasUsaha: true,
+          namaUsaha: "Nadia & Partners Law Firm",
+          deskripsiUsaha: "Pendampingan legalitas usaha UMKM, perizinan PT/CV, dan konsultasi hukum bisnis.",
+          brosur: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567807",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 108,
+          nama: "Fajar Ramadhan",
+          kelas1: "1-12",
+          kelas2: "2-A1-7",
+          kelas3: "3-A1-7",
+          foto: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Kramatwatu",
+          kecamatan: "Kramatwatu",
+          kota: "Kab. Serang",
+          kategoriProfesi: "Wirausaha / UMKM",
+          profesi: "Kontraktor & Interior",
+          hasUsaha: true,
+          namaUsaha: "Fajar Karya Interior",
+          deskripsiUsaha: "Jasa desain interior rumah, kitchen set custom, dan renovasi kantor.",
+          brosur: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567808",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        {
+          id: 109,
+          nama: "Ayu Kartika",
+          kelas1: "1-6",
+          kelas2: "2-A2-1",
+          kelas3: "3-A2-1",
+          foto: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Pondok Aren",
+          kecamatan: "Pondok Aren",
+          kota: "Kota Tangerang Selatan",
+          kategoriProfesi: "Ibu Rumah Tangga",
+          profesi: "Home Baker & Catering",
+          hasUsaha: true,
+          namaUsaha: "Dapur Kue Ayu",
+          deskripsiUsaha: "Menerima pesanan kue hantaran, snack box pengajian, dan tumpeng acara keluarga.",
+          brosur: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80",
+          wa: "6281234567809",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "APPROVED"
+        },
+        // Contoh data pendaftar baru berstatus PENDING untuk moderasi Admin 1
+        {
+          id: 110,
+          nama: "Reza Pahlevi, S.Kom.",
+          kelas1: "1-3",
+          kelas2: "2-A1-2",
+          kelas3: "3-A1-2",
+          foto: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=80",
+          kelurahan: "Karawaci",
+          kecamatan: "Karawaci",
+          kota: "Kota Tangerang",
+          kategoriProfesi: "Wirausaha / UMKM",
+          profesi: "Web & Cloud Developer",
+          hasUsaha: false,
+          namaUsaha: "",
+          deskripsiUsaha: "",
+          brosur: "",
+          wa: "6281234567810",
+          showWa: true,
+          sosmed: "https://instagram.com",
+          showSosmed: true,
+          web: "",
+          showWeb: false,
+          status: "PENDING"
+        }
+      ],
+      announcements: [
+        {
+          id: 1,
+          date: "10 Des 2026",
+          category: "Reuni & Silaturahmi",
+          title: "Pembentukan Panitia Reuni Akbar & Halal Bihalal",
+          body: "Mengundang perwakilan setiap kelas (Kelas 1-1 s/d 3-A3-5) untuk hadir dalam rapat koordinasi virtual akhir pekan ini."
+        },
+        {
+          id: 2,
+          date: "04 Des 2026",
+          category: "Laporan Kas Alumni",
+          title: "Transparansi Saldo Kas & Pemasukan Banner UMKM",
+          body: "Terima kasih kepada 14 alumni yang telah memasang banner promosi usaha. Saldo kas sosial telah disalurkan untuk santunan pendidikan."
+        }
+      ],
+      suggestions: [
+        {
+          id: 1,
+          sender: "Alumni 3-A1-4",
+          category: "Kegiatan & Reuni",
+          text: "Usul diadakan bazar UMKM alumni saat acara reuni nanti agar produk teman-teman makin dikenal.",
+          date: "Hari ini"
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 3. LOGIKA INTRO SPLASH SCREEN 5 DETIK
+    // =========================================================================
+    let splashTimer = null;
+    let splashElapsed = 0;
+
+    function startSplashCountdown() {
+      const splash = document.getElementById('splashScreen');
+      const progress = document.getElementById('splashProgress');
+      const countdown = document.getElementById('splashCountdown');
+      splash.classList.remove('hidden', 'opacity-0');
+      splashElapsed = 0;
+
+      clearInterval(splashTimer);
+      splashTimer = setInterval(() => {
+        splashElapsed += 100;
+        const pct = Math.min((splashElapsed / 5000) * 100, 100);
+        const sisa = Math.max(Math.ceil((5000 - splashElapsed) / 1000), 0);
+        progress.style.width = `${pct}%`;
+        countdown.textContent = `${sisa}d`;
+
+        if (splashElapsed >= 5000) {
+          skipSplash();
+        }
+      }, 100);
+    }
+
+    function skipSplash() {
+      clearInterval(splashTimer);
+      const splash = document.getElementById('splashScreen');
+      splash.classList.add('opacity-0');
+      setTimeout(() => {
+        splash.classList.add('hidden');
+      }, 450);
+    }
+
+    function replaySplash() {
+      startSplashCountdown();
+    }
+
+    // =========================================================================
+    // 4. DARK / LIGHT MODE TOGGLE
+    // =========================================================================
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      const icon = document.getElementById('themeIcon');
+      icon.className = isDark ? 'fa-solid fa-sun text-base' : 'fa-solid fa-moon text-base';
+      localStorage.setItem('alumni_theme', isDark ? 'dark' : 'light');
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem('alumni_theme');
+      if (saved === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeIcon').className = 'fa-solid fa-sun text-base';
+      }
+    }
+
+    // =========================================================================
+    // 5. DRAWER MENU TIGA GARIS & NAVIGASI HALAMAN
+    // =========================================================================
+    function toggleDrawer(open) {
+      const drawer = document.getElementById('navDrawer');
+      const backdrop = document.getElementById('navDrawerBackdrop');
+      if (open) {
+        backdrop.classList.remove('hidden');
+        setTimeout(() => backdrop.classList.remove('opacity-0'), 10);
+        drawer.classList.remove('-translate-x-full');
+      } else {
+        backdrop.classList.add('opacity-0');
+        drawer.classList.add('-translate-x-full');
+        setTimeout(() => backdrop.classList.add('hidden'), 300);
+      }
+    }
+
+    function navigateTo(viewName) {
+      // Sembunyikan semua section
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update status aktif footer melayang
+      document.querySelectorAll('.fnav-btn').forEach(btn => {
+        btn.className = 'fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-indigo-600 transition';
+      });
+      const activeFnav = document.getElementById(`fnav-${viewName}`);
+      if (activeFnav) {
+        activeFnav.className = 'fnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/60 transition';
+      }
+
+      // Refresh panel admin jika dibuka
+      if (viewName === 'admin1') renderAdmin1Panel();
+
+      toggleDrawer(false);
+      document.getElementById('mainScrollArea').scrollTop = 0;
+    }
+
+    // =========================================================================
+    // 6. POPULATE DROPDOWN KELAS 1, KELAS 2, KELAS 3
+    // =========================================================================
+    function populateClassDropdowns() {
+      const fillSelect = (id, list, defaultLabel) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = defaultLabel ? `<option value="">${defaultLabel}</option>` : '';
+        list.forEach(cls => {
+          const opt = document.createElement('option');
+          opt.value = cls;
+          opt.textContent = cls;
+          el.appendChild(opt);
+        });
+      };
+
+      fillSelect('filterKelas1', KELAS_1_LIST, 'Kelas 1 (Semua)');
+      fillSelect('filterKelas2', KELAS_2_LIST, 'Kelas 2 (Semua)');
+      fillSelect('filterKelas3', KELAS_3_LIST, 'Kelas 3 (Semua)');
+
+      fillSelect('regKelas1', KELAS_1_LIST, null);
+      fillSelect('regKelas2', KELAS_2_LIST, null);
+      fillSelect('regKelas3', KELAS_3_LIST, null);
+    }
+
+    // =========================================================================
+    // 7. BANNER SLIDER DINAMIS (3, 4, ATAU 5 SLIDE) & POPUP PAKET KAS
+    // =========================================================================
+    let currentBannerIndex = 0;
+    let bannerAutoTimer = null;
+
+    function renderBannerSlider() {
+      const track = document.getElementById('bannerTrack');
+      const dots = document.getElementById('bannerDots');
+      const activeBanners = appState.banners.slice(0, appState.activeBannerCount);
+
+      track.innerHTML = activeBanners.map(b => `
+        <div class="w-full h-full shrink-0 bg-gradient-to-br ${b.bg} p-4 flex flex-col justify-between text-white relative">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-xs text-[9px] font-extrabold tracking-wider uppercase border border-white/20">
+              ${b.tag}
+            </span>
+            <span class="text-[10px] text-white/70">Slot ${b.id}/${activeBanners.length}</span>
+          </div>
+          <div class="mb-5">
+            <h3 class="text-sm sm:text-base font-extrabold leading-snug line-clamp-1">${b.title}</h3>
+            <p class="text-[11px] text-white/85 line-clamp-1 mt-0.5">${b.subtitle}</p>
+          </div>
+        </div>
+      `).join('');
+
+      dots.innerHTML = activeBanners.map((_, idx) => `
+        <button onclick="goToBanner(${idx})" class="h-1.5 rounded-full transition-all ${idx === currentBannerIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}"></button>
+      `).join('');
+
+      updateBannerPosition();
+    }
+
+    function updateBannerPosition() {
+      const track = document.getElementById('bannerTrack');
+      const max = appState.activeBannerCount;
+      if (currentBannerIndex >= max) currentBannerIndex = 0;
+      track.style.transform = `translateX(-${currentBannerIndex * 100}%)`;
+
+      const dots = document.getElementById('bannerDots').children;
+      Array.from(dots).forEach((dot, idx) => {
+        dot.className = `h-1.5 rounded-full transition-all ${idx === currentBannerIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`;
+      });
+    }
+
+    function nextBanner() {
+      currentBannerIndex = (currentBannerIndex + 1) % appState.activeBannerCount;
+      updateBannerPosition();
+    }
+
+    function prevBanner() {
+      currentBannerIndex = (currentBannerIndex - 1 + appState.activeBannerCount) % appState.activeBannerCount;
+      updateBannerPosition();
+    }
+
+    function goToBanner(idx) {
+      currentBannerIndex = idx;
+      updateBannerPosition();
+    }
+
+    function startBannerAutoPlay() {
+      clearInterval(bannerAutoTimer);
+      bannerAutoTimer = setInterval(nextBanner, 4500);
+    }
+
+    function openBannerPackageModal() {
+      document.getElementById('modalPrice15').textContent = document.getElementById('tarif15').value;
+      document.getElementById('modalPrice30').textContent = document.getElementById('tarif30').value;
+      document.getElementById('modalPrice60').textContent = document.getElementById('tarif60').value;
+      openModal('bannerPackageModal');
+    }
+
+    function selectBannerPlan(planName, priceText) {
+      const formatted = priceText.includes('Seikhlasnya') ? priceText : `${planName} — Rp ${priceText}`;
+      document.getElementById('selectedBannerPlanInput').value = formatted;
+    }
+
+    function submitBannerOrder(e) {
+      e.preventDefault();
+      const plan = document.getElementById('selectedBannerPlanInput').value;
+      const name = document.getElementById('bannerOrderName').value;
+      const title = document.getElementById('bannerOrderTitle').value;
+
+      closeModal('bannerPackageModal');
+      showToast(
+        'Pengajuan Banner Dicatat',
+        `Terima kasih <strong>${name}</strong>! Pengajuan materi <em>"${title}"</em> dengan paket <strong>${plan}</strong> siap dikonfirmasi ke Admin 1 untuk penayangan & pencatatan kas alumni.`
+      );
+      e.target.reset();
+    }
+
+    // =========================================================================
+    // 8. GRID ALUMNI 3 KOLOM ALA IG & FILTERING
+    // =========================================================================
+    function getProfesiIconClass(kategori) {
+      const map = {
+        'Wirausaha / UMKM': 'fa-store',
+        'ASN / BUMN / TNI-Polri': 'fa-building-columns',
+        'Karyawan Swasta': 'fa-briefcase',
+        'Tenaga Medis / Kesehatan': 'fa-stethoscope',
+        'Pendidik / Akademisi': 'fa-graduation-cap',
+        'Profesional / Konsultan': 'fa-scale-balanced',
+        'Ibu Rumah Tangga': 'fa-house-heart'
+      };
+      return map[kategori] || 'fa-user-tie';
+    }
+
+    function filterAlumni() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const k1 = document.getElementById('filterKelas1').value;
+      const k2 = document.getElementById('filterKelas2').value;
+      const k3 = document.getElementById('filterKelas3').value;
+
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !q && !k1 && !k2 && !k3);
+
+      const approved = appState.alumni.filter(a => a.status === 'APPROVED');
+      const filtered = approved.filter(a => {
+        const matchQuery = !q ||
+          a.nama.toLowerCase().includes(q) ||
+          a.profesi.toLowerCase().includes(q) ||
+          (a.namaUsaha && a.namaUsaha.toLowerCase().includes(q)) ||
+          a.kota.toLowerCase().includes(q);
+        const matchK1 = !k1 || a.kelas1 === k1;
+        const matchK2 = !k2 || a.kelas2 === k2;
+        const matchK3 = !k3 || a.kelas3 === k3;
+        return matchQuery && matchK1 && matchK2 && matchK3;
+      });
+
+      renderAlumniGrid(filtered);
+      updateCounters();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterKelas1').value = '';
+      document.getElementById('filterKelas2').value = '';
+      document.getElementById('filterKelas3').value = '';
+      filterAlumni();
+    }
+
+    function renderAlumniGrid(list) {
+      const grid = document.getElementById('alumniGrid');
+      const empty = document.getElementById('emptyState');
+      document.getElementById('visibleCount').textContent = list.length;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(a => `
+        <div onclick="openAlumniProfile(${a.id})" class="group cursor-pointer relative aspect-[4/5] rounded-xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-300/80 dark:border-slate-700 shadow-xs hover:shadow-md transition">
+          <img src="${a.foto}" alt="${a.nama}" loading="lazy" onerror="this.src='https://placehold.co/300x375/1e293b/ffffff?text=Alumni'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+          
+          <!-- Overlay Gradasi Bawah -->
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>
+
+          <!-- Badge UMKM jika punya usaha -->
+          ${a.hasUsaha ? `
+            <span title="Memiliki Usaha Produk/Jasa" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[9px] shadow">
+              <i class="fa-solid fa-store"></i>
+            </span>
+          ` : ''}
+
+          <!-- Badge Kelas 3 di Pojok Kiri Atas -->
+          <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/55 backdrop-blur-xs text-[8px] font-bold text-indigo-200">
+            ${a.kelas3}
+          </span>
+
+          <!-- Nama & Profesi Ringkas di Bawah -->
+          <div class="absolute bottom-1.5 left-1.5 right-1.5 text-white">
+            <p class="text-[10px] font-bold leading-tight line-clamp-1">${a.nama}</p>
+            <p class="text-[8px] text-slate-300 line-clamp-1 mt-0.5">${a.profesi}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. MODAL PROFIL PRIBADI ALUMNI (SAAT GRID DIKLIK)
+    // =========================================================================
+    function openAlumniProfile(id) {
+      const a = appState.alumni.find(item => item.id === id);
+      if (!a) return;
+
+      document.getElementById('modalFoto').src = a.foto;
+      document.getElementById('modalNama').textContent = a.nama;
+      document.getElementById('modalKelasBadges').innerHTML = `
+        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-[10px] font-bold">Kls 1: ${a.kelas1}</span>
+        <span class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs text-[10px] font-bold">Kls 2: ${a.kelas2}</span>
+        <span class="px-2 py-0.5 rounded-md bg-indigo-500/80 text-[10px] font-bold">Kls 3: ${a.kelas3}</span>
+      `;
+
+      document.getElementById('modalKategoriProfesi').textContent = a.kategoriProfesi;
+      document.getElementById('modalProfesi').textContent = a.profesi;
+      document.getElementById('modalProfesiIcon').className = `fa-solid ${getProfesiIconClass(a.kategoriProfesi)}`;
+
+      // Privasi Alamat: Hanya tampilkan Kelurahan, Kecamatan, Kota/Kab
+      document.getElementById('modalWilayah').textContent = `Kel. ${a.kelurahan}, Kec. ${a.kecamatan}, ${a.kota}`;
+
+      // Etalase Usaha Produk/Jasa & Brosur
+      const usahaSec = document.getElementById('modalUsahaSection');
+      if (a.hasUsaha && a.namaUsaha) {
+        usahaSec.classList.remove('hidden');
+        document.getElementById('modalNamaUsaha').textContent = a.namaUsaha;
+        document.getElementById('modalDeskripsiUsaha').textContent = a.deskripsiUsaha || 'Produk & jasa berkualitas dari keluarga besar alumni.';
+        document.getElementById('modalBrosurImg').src = a.brosur || 'https://placehold.co/600x320/f59e0b/ffffff?text=Brosur+Usaha+Alumni';
+      } else {
+        usahaSec.classList.add('hidden');
+      }
+
+      // Tombol Kontak & Tautan Opsional (Sesuai Pilihan User: Tampil / Hidden)
+      const contactContainer = document.getElementById('modalContactButtons');
+      let btnsHtml = '';
+
+      if (a.showWa && a.wa) {
+        const cleanWa = a.wa.replace(/[^0-9]/g, '');
+        btnsHtml += `
+          <a href="https://wa.me/${cleanWa}?text=Assalamualaikum%20${encodeURIComponent(a.nama)},%20salam%20silaturahmi%20dari%20aplikasi%20Alumni." target="_blank" rel="noopener" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow">
+            <i class="fa-brands fa-whatsapp text-base"></i> Hubungi via WhatsApp
+          </a>
+        `;
+      }
+
+      const secondaryLinks = [];
+      if (a.showSosmed && a.sosmed) {
+        secondaryLinks.push(`
+          <a href="${a.sosmed}" target="_blank" rel="noopener" class="flex-1 py-2 rounded-xl bg-pink-500/15 text-pink-600 dark:text-pink-400 hover:bg-pink-500/25 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-instagram"></i> Media Sosial
+          </a>
+        `);
+      }
+      if (a.showWeb && a.web) {
+        secondaryLinks.push(`
+          <a href="${a.web}" target="_blank" rel="noopener" class="flex-1 py-2 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-globe"></i> Website
+          </a>
+        `);
+      }
+
+      if (secondaryLinks.length > 0) {
+        btnsHtml += `<div class="flex gap-2">${secondaryLinks.join('')}</div>`;
+      }
+
+      if (!btnsHtml) {
+        btnsHtml = `
+          <p class="text-center text-[11px] text-slate-400 py-2 bg-slate-100 dark:bg-slate-800 rounded-xl">
+            <i class="fa-solid fa-eye-slash mr-1"></i> Alumni ini memilih menyembunyikan kontak langsung.
+          </p>
+        `;
+      }
+
+      contactContainer.innerHTML = btnsHtml;
+      openModal('profileModal');
+    }
+
+    // =========================================================================
+    // 10. FORM PENDAFTARAN ALUMNI BARU & SARAN PENGURUS
+    // =========================================================================
+    function previewUploadedImage(input, previewId) {
+      const preview = document.getElementById(previewId);
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          preview.src = e.target.result;
+          preview.classList.remove('hidden');
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    function submitAlumniRegistration(e) {
+      e.preventDefault();
+      const fotoPreview = document.getElementById('regFotoPreview');
+      const brosurPreview = document.getElementById('regBrosurPreview');
+
+      const newAlumni = {
+        id: Date.now(),
+        nama: document.getElementById('regNama').value,
+        kelas1: document.getElementById('regKelas1').value,
+        kelas2: document.getElementById('regKelas2').value,
+        kelas3: document.getElementById('regKelas3').value,
+        foto: !fotoPreview.classList.contains('hidden') && fotoPreview.src
+          ? fotoPreview.src
+          : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=500&q=80',
+        kelurahan: document.getElementById('regKelurahan').value,
+        kecamatan: document.getElementById('regKecamatan').value,
+        kota: document.getElementById('regKota').value,
+        kategoriProfesi: document.getElementById('regKategoriProfesi').value,
+        profesi: document.getElementById('regProfesi').value,
+        hasUsaha: document.getElementById('regHasUsaha').checked,
+        namaUsaha: document.getElementById('regNamaUsaha').value,
+        deskripsiUsaha: document.getElementById('regDeskripsiUsaha').value,
+        brosur: !brosurPreview.classList.contains('hidden') ? brosurPreview.src : '',
+        wa: document.getElementById('regWa').value,
+        showWa: document.getElementById('regShowWa').checked,
+        sosmed: document.getElementById('regSosmed').value,
+        showSosmed: document.getElementById('regShowSosmed').checked,
+        web: document.getElementById('regWeb').value,
+        showWeb: document.getElementById('regShowWeb').checked,
+        status: 'PENDING'
+      };
+
+      appState.alumni.unshift(newAlumni);
+      updateCounters();
+      e.target.reset();
+      fotoPreview.classList.add('hidden');
+      brosurPreview.classList.add('hidden');
+      document.getElementById('usahaFields').classList.add('hidden');
+
+      showToast(
+        'Pendaftaran Terkirim!',
+        'Data dirimu masuk ke antrean <strong>Moderasi Admin 1</strong>. Silakan cek menu Admin 1 untuk menguji persetujuan (Approve).'
+      );
+      navigateTo('home');
+    }
+
+    function submitSaranForm(e) {
+      e.preventDefault();
+      const sender = document.getElementById('saranNama').value.trim() || 'Anonim';
+      const category = document.getElementById('saranKategori').value;
+      const text = document.getElementById('saranIsi').value;
+
+      appState.suggestions.unshift({
+        id: Date.now(),
+        sender,
+        category,
+        text,
+        date: 'Baru saja'
+      });
+
+      e.target.reset();
+      showToast('Saran Terkirim', 'Terima kasih atas masukan berhargamu untuk pengurus ikatan alumni.');
+      navigateTo('home');
+    }
+
+    function renderAnnouncements() {
+      const container = document.getElementById('infoListContainer');
+      container.innerHTML = appState.announcements.map(item => `
+        <article class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-1.5 shadow-xs">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold">${item.category}</span>
+            <span class="text-slate-400">${item.date}</span>
+          </div>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">${item.title}</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${item.body}</p>
+        </article>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. PRIBADI HUB: JADWAL SHALAT, ARAH KIBLAT, AL-QUR'AN 114 SURAH + MUROTTAL
+    // =========================================================================
+    const PRAYER_SCHEDULES = {
+      serang: { Subuh: '04:39', Dzuhur: '12:04', Ashar: '15:27', Maghrib: '18:10', Isya: '19:24' },
+      jakarta: { Subuh: '04:36', Dzuhur: '12:01', Ashar: '15:24', Maghrib: '18:07', Isya: '19:21' },
+      bandung: { Subuh: '04:33', Dzuhur: '11:58', Ashar: '15:21', Maghrib: '18:05', Isya: '19:18' },
+      semarang: { Subuh: '04:22', Dzuhur: '11:47', Ashar: '15:10', Maghrib: '17:54', Isya: '19:07' },
+      surabaya: { Subuh: '04:13', Dzuhur: '11:38', Ashar: '15:01', Maghrib: '17:45', Isya: '18:58' },
+      yogyakarta: { Subuh: '04:23', Dzuhur: '11:48', Ashar: '15:11', Maghrib: '17:55', Isya: '19:08' },
+      makassar: { Subuh: '04:41', Dzuhur: '12:06', Ashar: '15:29', Maghrib: '18:13', Isya: '19:26' },
+      medan: { Subuh: '05:06', Dzuhur: '12:28', Ashar: '15:49', Maghrib: '18:29', Isya: '19:41' }
+    };
+
+    function updatePrayerTimes() {
+      const city = document.getElementById('prayerCitySelect').value;
+      const times = PRAYER_SCHEDULES[city] || PRAYER_SCHEDULES.serang;
+      const container = document.getElementById('prayerTimesList');
+      container.innerHTML = Object.entries(times).map(([name, time]) => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80">
+          <span class="text-xs font-bold flex items-center gap-2">
+            <i class="fa-regular fa-clock text-teal-600 dark:text-teal-400"></i> ${name}
+          </span>
+          <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300">${time} WIB</span>
+        </div>
+      `).join('');
+    }
+
+    function switchPribadiTab(tab) {
+      document.querySelectorAll('.pribadi-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`pribadi-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.pribadi-tab-btn').forEach(b => {
+        b.className = 'pribadi-tab-btn py-2 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-white/10';
+      });
+      document.getElementById(`tabBtn-${tab}`).className = 'pribadi-tab-btn py-2 rounded-lg text-xs font-bold bg-white text-teal-900 shadow';
+    }
+
+    function simulateCompass(deg) {
+      document.getElementById('compassDegLabel').textContent = `${deg}°`;
+      const qiblaOffset = 295 - Number(deg);
+      document.getElementById('compassDial').style.transform = `rotate(${qiblaOffset}deg)`;
+    }
+
+    function enableDeviceCompass() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission()
+          .then(state => {
+            if (state === 'granted') {
+              window.addEventListener('deviceorientation', handleOrientation);
+              showToast('Kompas Aktif', 'Arahkan perangkatmu secara mendatar untuk melihat arah Kiblat.');
+            }
+          })
+          .catch(() => showToast('Info Sensor', 'Gunakan slider simulasi jika perangkat tidak memiliki sensor magnetometer.'));
+      } else if ('ondeviceorientation' in window) {
+        window.addEventListener('deviceorientation', handleOrientation);
+        showToast('Kompas Aktif', 'Sensor orientasi perangkat diaktifkan.');
+      } else {
+        showToast('Perangkat Desktop', 'Gunakan slider di layar untuk menguji arah jarum Kiblat.');
+      }
+    }
+
+    function handleOrientation(event) {
+      if (event.alpha !== null) {
+        simulateCompass(Math.round(event.alpha));
+      }
+    }
+
+    // Daftar 114 Surah Al-Qur'an lengkap
+    const SURAH_NAMES_114 = [
+      ["Al-Fatihah","Pembukaan",7],["Al-Baqarah","Sapi Betina",286],["Ali 'Imran","Keluarga Imran",200],["An-Nisa'","Wanita",176],
+      ["Al-Ma'idah","Jamuan",120],["Al-An'am","Binatang Ternak",165],["Al-A'raf","Tempat Tertinggi",206],["Al-Anfal","Rampasan Perang",75],
+      ["At-Taubah","Pengampunan",129],["Yunus","Nabi Yunus",109],["Hud","Nabi Hud",123],["Yusuf","Nabi Yusuf",111],
+      ["Ar-Ra'd","Guruh",43],["Ibrahim","Nabi Ibrahim",52],["Al-Hijr","Gunung Al-Hijr",99],["An-Nahl","Lebah",128],
+      ["Al-Isra'","Perjalanan Malam",111],["Al-Kahf","Penghuni Gua",110],["Maryam","Maryam",98],["Taha","Taha",135],
+      ["Al-Anbiya'","Para Nabi",112],["Al-Hajj","Haji",78],["Al-Mu'minun","Orang Mukmin",118],["An-Nur","Cahaya",64],
+      ["Al-Furqan","Pembeda",77],["Asy-Syu'ara'","Para Penyair",227],["An-Naml","Semut",93],["Al-Qasas","Kisah-Kisah",88],
+      ["Al-'Ankabut","Laba-Laba",69],["Ar-Rum","Bangsa Romawi",60],["Luqman","Luqman",34],["As-Sajdah","Sajdah",30],
+      ["Al-Ahzab","Golongan Bersekutu",73],["Saba'","Kaum Saba'",54],["Fatir","Pencipta",45],["Yasin","Yasin",83],
+      ["As-Saffat","Barisan-Barisan",182],["Sad","Sad",88],["Az-Zumar","Rombongan",75],["Gafir","Yang Mengampuni",85],
+      ["Fussilat","Yang Dijelaskan",54],["Asy-Syura","Musyawarah",53],["Az-Zukhruf","Perhiasan",89],["Ad-Dukhan","Kabut",59],
+      ["Al-Jasiyah","Yang Bertekuk Lutut",37],["Al-Ahqaf","Bukit Pasir",35],["Muhammad","Nabi Muhammad",38],["Al-Fath","Kemenangan",29],
+      ["Al-Hujurat","Kamar-Kamar",18],["Qaf","Qaf",45],["Az-Zariyat","Angin yang Menerbangkan",60],["At-Tur","Bukit",49],
+      ["An-Najm","Bintang",62],["Al-Qamar","Bulan",55],["Ar-Rahman","Yang Maha Pemurah",78],["Al-Waqi'ah","Hari Kiamat",96],
+      ["Al-Hadid","Besi",29],["Al-Mujadilah","Wanita yang Menggugat",22],["Al-Hasyr","Pengusiran",24],["Al-Mumtahanah","Wanita yang Diuji",13],
+      ["As-Saff","Barisan",14],["Al-Jumu'ah","Hari Jum'at",11],["Al-Munafiqun","Orang Munafik",11],["At-Tagabun","Hari Ditampakkan Kesalahan",18],
+      ["At-Talaq","Talak",12],["At-Tahrim","Mengharamkan",12],["Al-Mulk","Kerajaan",30],["Al-Qalam","Pena",52],
+      ["Al-Haqqah","Hari Kiamat",52],["Al-Ma'arij","Tempat Naik",44],["Nuh","Nabi Nuh",28],["Al-Jinn","Jin",28],
+      ["Al-Muzzammil","Orang yang Berselimut",20],["Al-Muddassir","Orang yang Berkemul",56],["Al-Qiyamah","Hari Kiamat",40],["Al-Insan","Manusia",31],
+      ["Al-Mursalat","Malaikat yang Diutus",50],["An-Naba'","Berita Besar",40],["An-Nazi'at","Malaikat yang Mencabut",46],["'Abasa","Ia Bermuka Masam",42],
+      ["At-Takwir","Menggulung",29],["Al-Infitar","Terbelah",19],["Al-Mutaffifin","Orang yang Curang",36],["Al-Insyiqaq","Terbelah",25],
+      ["Al-Buruj","Gugusan Bintang",22],["At-Tariq","Yang Datang di Malam Hari",17],["Al-A'la","Yang Paling Tinggi",19],["Al-Gasyiyah","Hari Pembalasan",26],
+      ["Al-Fajr","Fajar",30],["Al-Balad","Negeri",20],["Asy-Syams","Matahari",15],["Al-Lail","Malam",21],
+      ["Ad-Duha","Waktu Duha",11],["Asy-Syarh","Melapangkan",8],["At-Tin","Buah Tin",8],["Al-'Alaq","Segumpal Darah",19],
+      ["Al-Qadr","Kemuliaan",5],["Al-Bayyinah","Pembuktian",8],["Az-Zalzalah","Kegoncangan",8],["Al-'Adiyat","Kuda Perang",11],
+      ["Al-Qari'ah","Hari Kiamat",11],["At-Takasur","Bermegah-Megahan",8],["Al-'Asr","Masa",3],["Al-Humazah","Pengumpat",9],
+      ["Al-Fil","Gajah",5],["Quraisy","Suku Quraisy",4],["Al-Ma'un","Barang Berguna",7],["Al-Kausar","Nikmat Berlimpah",3],
+      ["Al-Kafirun","Orang-Orang Kafir",6],["An-Nasr","Pertolongan",3],["Al-Lahab","Gejolak Api",5],["Al-Ikhlas","Ikhlas",4],
+      ["Al-Falaq","Waktu Subuh",5],["An-Nas","Manusia",6]
+    ];
+
+    function renderSurahList() {
+      const q = document.getElementById('surahSearchInput').value.toLowerCase().trim();
+      const container = document.getElementById('surahListContainer');
+      const filtered = SURAH_NAMES_114
+        .map((s, idx) => ({ num: idx + 1, name: s[0], meaning: s[1], verses: s[2] }))
+        .filter(s => !q || s.name.toLowerCase().includes(q) || s.meaning.toLowerCase().includes(q) || String(s.num) === q);
+
+      container.innerHTML = filtered.map(s => `
+        <div onclick="playSurahMurottal(${s.num}, '${s.name}', '${s.meaning}')" class="cursor-pointer flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700 transition">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold flex items-center justify-center">
+              ${s.num}
+            </span>
+            <div>
+              <p class="text-xs font-bold">${s.name}</p>
+              <p class="text-[10px] text-slate-400">${s.meaning} • ${s.verses} Ayat</p>
+            </div>
+          </div>
+          <span class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-900 text-emerald-600 flex items-center justify-center text-[10px]">
+            <i class="fa-solid fa-play"></i>
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function playSurahMurottal(num, name, meaning) {
+      const padded = String(num).padStart(3, '0');
+      const audio = document.getElementById('quranAudioPlayer');
+      document.getElementById('murottalTitle').textContent = `${num}. ${name} (${meaning})`;
+      // Sumber CDN Audio Murottal Gratis (EveryAyah / Islamic Network)
+      audio.src = `https://server8.mp3quran.net/afs/${padded}.mp3`;
+      audio.play().then(() => {
+        document.getElementById('murottalPlayBtn').innerHTML = '<i class="fa-solid fa-pause"></i>';
+      }).catch(() => {
+        showToast('Pemutar Audio', `Surah <strong>${name}</strong> dipilih. Tekan tombol Play pada pemutar audio.`);
+      });
+    }
+
+    function toggleMurottalPlay() {
+      const audio = document.getElementById('quranAudioPlayer');
+      if (!audio.src) {
+        playSurahMurottal(1, 'Al-Fatihah', 'Pembukaan');
+        return;
+      }
+      if (audio.paused) {
+        audio.play();
+        document.getElementById('murottalPlayBtn').innerHTML = '<i class="fa-solid fa-pause"></i>';
+      } else {
+        audio.pause();
+        document.getElementById('murottalPlayBtn').innerHTML = '<i class="fa-solid fa-play"></i>';
+      }
+    }
+
+    function resetAudioBtn() {
+      document.getElementById('murottalPlayBtn').innerHTML = '<i class="fa-solid fa-play"></i>';
+    }
+
+    // =========================================================================
+    // 12. CRUD ADMIN 1 (PENGURUS) & ADMIN 2 (TIM APP)
+    // =========================================================================
+    function updateBannerSlotCount(val) {
+      appState.activeBannerCount = Number(val);
+      renderBannerSlider();
+      showToast('Slider Diperbarui', `Jumlah banner aktif di halaman utama diatur menjadi <strong>${val} slide</strong>.`);
+    }
+
+    function saveBannerTariff() {
+      showToast('Tarif Disimpan', 'Tarif paket tayang banner (15, 30, 60 hari & seikhlasnya) berhasil diperbarui.');
+    }
+
+    function renderAdmin1Panel() {
+      // Pending List
+      const pending = appState.alumni.filter(a => a.status === 'PENDING');
+      document.getElementById('adminPendingCounter').textContent = `${pending.length} Menunggu`;
+      const pendingContainer = document.getElementById('adminPendingList');
+
+      if (pending.length === 0) {
+        pendingContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">Tidak ada pendaftaran baru yang menunggu moderasi.</p>`;
+      } else {
+        pendingContainer.innerHTML = pending.map(a => `
+          <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold">${a.nama}</p>
+              <p class="text-[10px] text-slate-500">Kls: ${a.kelas1} / ${a.kelas2} / ${a.kelas3} • ${a.kota}</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="moderateAlumni(${a.id}, 'APPROVED')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Approve</button>
+              <button onclick="moderateAlumni(${a.id}, 'REJECTED')" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Tolak</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Approved CRUD List
+      const approved = appState.alumni.filter(a => a.status === 'APPROVED');
+      document.getElementById('adminAlumniCrudList').innerHTML = approved.map(a => `
+        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+          <div>
+            <p class="font-bold">${a.nama}</p>
+            <p class="text-[10px] text-slate-400">${a.kelas3} • ${a.profesi}</p>
+          </div>
+          <button onclick="deleteAlumni(${a.id})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-600 hover:bg-rose-500 hover:text-white text-[10px] font-bold transition">
+            Hapus
+          </button>
+        </div>
+      `).join('');
+
+      // Saran List
+      document.getElementById('adminSaranList').innerHTML = appState.suggestions.map(s => `
+        <div class="p-2.5 rounded-xl bg-purple-50/60 dark:bg-purple-950/30 border border-purple-200/70 dark:border-purple-800/50">
+          <div class="flex justify-between text-[10px] font-bold text-purple-600 dark:text-purple-400">
+            <span>${s.sender} (${s.category})</span>
+            <span>${s.date}</span>
+          </div>
+          <p class="mt-1 text-slate-700 dark:text-slate-300">${s.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function moderateAlumni(id, decision) {
+      const idx = appState.alumni.findIndex(a => a.id === id);
+      if (idx === -1) return;
+      if (decision === 'APPROVED') {
+        appState.alumni[idx].status = 'APPROVED';
+        showToast('Alumni Disetujui', `<strong>${appState.alumni[idx].nama}</strong> sekarang tampil di halaman utama.`);
+      } else {
+        appState.alumni.splice(idx, 1);
+        showToast('Pendaftaran Ditolak', 'Data pendaftar telah dihapus dari antrean.');
+      }
+      filterAlumni();
+      renderAdmin1Panel();
+    }
+
+    function deleteAlumni(id) {
+      appState.alumni = appState.alumni.filter(a => a.id !== id);
+      filterAlumni();
+      renderAdmin1Panel();
+      showToast('Data Dihapus', 'Data alumni berhasil dihapus dari direktori.');
+    }
+
+    function addAnnouncement() {
+      const title = document.getElementById('newInfoTitle').value.trim();
+      const body = document.getElementById('newInfoBody').value.trim();
+      if (!title || !body) {
+        showToast('Lengkapi Form', 'Judul dan isi pengumuman wajib diisi.');
+        return;
+      }
+      appState.announcements.unshift({
+        id: Date.now(),
+        date: 'Baru saja',
+        category: 'Info Pengurus',
+        title,
+        body
+      });
+      document.getElementById('newInfoTitle').value = '';
+      document.getElementById('newInfoBody').value = '';
+      renderAnnouncements();
+      showToast('Pengumuman Terbit', 'Informasi baru telah dipublikasikan ke halaman Info.');
+    }
+
+    // Admin 2 CRUD: Bentuk Logo Intro (Bulat/Kotak), Judul, Tagline, & Footer Copyright
+    function setLogoShape(shape) {
+      const wrapper = document.getElementById('splashLogoWrapper');
+      const btnCircle = document.getElementById('btnShapeCircle');
+      const btnSquare = document.getElementById('btnShapeSquare');
+
+      if (shape === 'circle') {
+        wrapper.classList.remove('rounded-3xl');
+        wrapper.classList.add('rounded-full');
+        btnCircle.className = 'py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold';
+        btnSquare.className = 'py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold';
+      } else {
+        wrapper.classList.remove('rounded-full');
+        wrapper.classList.add('rounded-3xl');
+        btnSquare.className = 'py-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold';
+        btnCircle.className = 'py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold';
+      }
+    }
+
+    function saveIntroConfig() {
+      const newTitle = document.getElementById('cfgTitleInput').value.trim();
+      const newTagline = document.getElementById('cfgTaglineInput').value.trim();
+      if (newTitle) {
+        document.getElementById('splashTitle').textContent = newTitle;
+        document.getElementById('headerTitle').textContent = newTitle.slice(0, 24);
+      }
+      if (newTagline) {
+        document.getElementById('splashTagline').textContent = `"${newTagline}"`;
+      }
+      showToast('Konfigurasi Intro Disimpan', 'Perubahan tampilan intro & logo berhasil diterapkan.');
+    }
+
+    function saveFooterCopyright() {
+      const mainText = document.getElementById('cfgCopyrightMain').value.trim();
+      const subText = document.getElementById('cfgCopyrightSub').value.trim();
+      document.getElementById('footerCopyrightText').textContent = mainText;
+      document.getElementById('footerSubText').textContent = subText;
+      showToast('Footer Diperbarui', 'Teks Footer Copyright berhasil diubah secara real-time.');
+    }
+
+    // =========================================================================
+    // 13. UTILITAS MODAL & COUNTER STATISTIK
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(title, htmlMessage) {
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMessage').innerHTML = htmlMessage;
+      openModal('toastModal');
+    }
+
+    function updateCounters() {
+      const approvedCount = appState.alumni.filter(a => a.status === 'APPROVED').length;
+      const pendingCount = appState.alumni.filter(a => a.status === 'PENDING').length;
+      document.getElementById('drawerTotalAlumni').textContent = `${approvedCount} Orang`;
+      document.getElementById('drawerPendingBadge').textContent = `${pendingCount} Pending`;
+    }
+
+    // Simulasi Indikator Jumlah Sedang Online (Heartbeat)
+    function startOnlineIndicatorSimulation() {
+      setInterval(() => {
+        const base = 16 + Math.floor(Math.random() * 7);
+        document.getElementById('headerOnlineCount').textContent = base;
+        document.getElementById('drawerOnlineAlumni').textContent = base;
+      }, 8000);
+    }
+
+    // =========================================================================
+    // 14. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      populateClassDropdowns();
+      renderBannerSlider();
+      startBannerAutoPlay();
+      filterAlumni();
+      renderAnnouncements();
+      updatePrayerTimes();
+      renderSurahList();
+      startOnlineIndicatorSimulation();
+      startSplashCountdown();
+    });
+  </script>
+</body>
+</html>
