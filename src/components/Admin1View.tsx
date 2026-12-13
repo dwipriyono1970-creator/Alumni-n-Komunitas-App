@@ -563,7 +563,7 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
                 Pengaturan Slot Slider &amp; Tarif Paket Kas Alumni
               </h2>
               <p className="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">
-                Rekomendasi gambar banner slider: <strong>1200 × 600 px</strong> (rasio 2:1 / 16:9).
+                Rekomendasi gambar banner slider: <strong>Lebar 1200 × Tinggi 600 px</strong> (mendatar / lanskap 2:1).
               </p>
             </div>
 

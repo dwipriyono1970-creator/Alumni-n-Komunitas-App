@@ -80,17 +80,24 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
           return (
             <div
               key={slide.id}
-              className={`relative w-full shrink-0 min-h-[196px] sm:min-h-[224px] lg:min-h-[248px] bg-gradient-to-br ${gradient} flex flex-col justify-between p-5 sm:p-7 text-white overflow-hidden`}
+              className={`relative w-full shrink-0 aspect-[2/1] min-h-[185px] sm:aspect-auto sm:h-[300px] lg:h-[340px] bg-gradient-to-br ${gradient} flex flex-col justify-between p-4 sm:p-7 text-white overflow-hidden`}
             >
               {slide.gambarUrl && (
                 <>
                   <img
                     src={slide.gambarUrl}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="hidden sm:block pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-45"
+                  />
+                  <img
+                    src={slide.gambarUrl}
                     alt={slide.judul}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-55"
+                    className="absolute inset-0 w-full h-full object-cover sm:object-contain opacity-65 sm:opacity-80"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/65 to-slate-950/35" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/25" />
                 </>
               )}
 

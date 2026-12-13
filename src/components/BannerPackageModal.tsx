@@ -233,7 +233,7 @@ export const BannerPackageModal: React.FC<BannerPackageModalProps> = ({
               Gambar Banner Slider
             </label>
             <p className="text-[11px] text-stone-500 dark:text-zinc-400 mb-2">
-              Rekomendasi ukuran: <strong className="text-stone-700 dark:text-zinc-200">1200 × 600 px</strong> (lanskap 2:1 / 16:9) agar teks &amp; foto banner tampil proporsional di semua layar.
+              Rekomendasi ukuran: <strong className="text-stone-700 dark:text-zinc-200">Lebar 1200 × Tinggi 600 px</strong> (mendatar / lanskap 2:1) agar teks &amp; foto banner tampil utuh tanpa terpotong.
             </p>
             <label className="cursor-pointer flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-dashed border-stone-300 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800/60 hover:bg-stone-100 dark:hover:bg-zinc-800 text-xs font-semibold text-stone-700 dark:text-zinc-200 transition-colors">
               <ImagePlus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
@@ -245,7 +245,7 @@ export const BannerPackageModal: React.FC<BannerPackageModalProps> = ({
               <img
                 src={bannerImg}
                 alt="Preview Banner"
-                className="mt-2 w-full h-32 object-cover rounded-xl border border-stone-200 dark:border-zinc-700"
+                className="mt-2 w-full aspect-[2/1] object-cover rounded-xl border border-stone-200 dark:border-zinc-700"
               />
             )}
           </div>
