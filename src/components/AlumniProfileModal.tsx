@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Briefcase,
   Building2,
   EyeOff,
@@ -10,11 +11,14 @@ import {
   MessageCircle,
   PencilLine,
   Pointer,
+  RotateCcw,
   Scale,
   Share2,
   Stethoscope,
   Store,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import type { AlumniRecord, AppMode, EtalaseItem } from '../types';
 
@@ -77,6 +81,29 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
   const isKomunitas = appMode === 'komunitas';
   const [imgError, setImgError] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(1);
+
+  const openLightbox = (src: string, alt: string) => {
+    setZoomLevel(1);
+    setLightboxImg({ src, alt });
+  };
+
+  const closeLightbox = () => {
+    setLightboxImg(null);
+    setZoomLevel(1);
+  };
+
+  useEffect(() => {
+    if (!alumni) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (lightboxImg) closeLightbox();
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [alumni, lightboxImg, onClose]);
 
   if (!alumni) return null;
 
@@ -127,7 +154,7 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
                 {hasPhoto ? (
                   <button
                     type="button"
-                    onClick={() => setLightboxImg({ src: alumni.fotoUrl, alt: alumni.nama })}
+                    onClick={() => openLightbox(alumni.fotoUrl, alumni.nama)}
                     className="group cursor-pointer block w-full h-full relative text-left"
                     aria-label="Perbesar foto profil"
                   >
@@ -231,23 +258,27 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
                         <button
                           type="button"
                           onClick={() =>
-                            setLightboxImg({
-                              src: item.gambarUrl,
-                              alt: item.judul || `Produk ${alumni.nama}`,
-                            })
+                            openLightbox(
+                              item.gambarUrl,
+                              item.judul || `Produk ${alumni.nama}`
+                            )
                           }
-                          className="group cursor-pointer relative block w-full rounded-xl overflow-hidden border-2 border-stone-200 dark:border-zinc-800 hover:border-amber-400 hover:ring-2 hover:ring-amber-400/70 bg-stone-100 dark:bg-zinc-800 transition-all"
-                          aria-label="Lihat foto produk lebih besar"
+                          className="group cursor-pointer relative block w-full rounded-xl overflow-hidden border-2 border-stone-200 dark:border-zinc-800 hover:border-amber-400 hover:ring-2 hover:ring-amber-400/70 bg-stone-100 dark:bg-zinc-950 transition-all"
+                          aria-label="Klik untuk perbesar / zoom flyer produk"
                         >
                           <img
                             src={item.gambarUrl}
                             alt={`Foto produk ${item.judul}`}
                             referrerPolicy="no-referrer"
-                            className="w-full h-44 object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.01]"
                           />
-                          <span className="absolute inset-0 bg-zinc-950/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <span className="w-10 h-10 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center shadow">
-                              <Pointer className="w-5 h-5" />
+                          <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-950/75 text-white text-[11px] font-semibold backdrop-blur-xs shadow">
+                            <ZoomIn className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Zoom</span>
+                          </span>
+                          <span className="pointer-events-none absolute inset-0 bg-zinc-950/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span className="w-10 h-10 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center shadow-lg">
+                              <ZoomIn className="w-5 h-5" />
                             </span>
                           </span>
                         </button>
@@ -317,34 +348,127 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
                   <span>Ini Profil Anda? Ubah Foto &amp; Data Mandiri</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="cursor-pointer w-full min-h-[44px] rounded-xl bg-stone-100 dark:bg-zinc-800 hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-800 dark:text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Kembali / Tutup</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Lightbox Perbesar Foto Profil / Produk */}
+      {/* Lightbox Perbesar & Zoom Interaktif Foto Profil / Flyer Produk */}
       {lightboxImg && (
         <div
-          className="fixed inset-0 z-[60] bg-zinc-950/92 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setLightboxImg(null)}
+          className="fixed inset-0 z-[60] bg-zinc-950/95 backdrop-blur-sm flex flex-col"
+          onClick={closeLightbox}
           role="dialog"
           aria-modal="true"
+          aria-label={`Pratinjau zoom ${lightboxImg.alt}`}
         >
-          <button
-            type="button"
-            onClick={() => setLightboxImg(null)}
-            aria-label="Tutup pratinjau foto"
-            className="cursor-pointer absolute top-4 right-4 min-h-[44px] min-w-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <img
-            src={lightboxImg.src}
-            alt={lightboxImg.alt}
-            referrerPolicy="no-referrer"
-            className="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl"
+          {/* Toolbar Zoom & Tutup */}
+          <div
+            className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 py-3 bg-zinc-950/80 border-b border-white/10 text-white"
             onClick={(e) => e.stopPropagation()}
-          />
+          >
+            <p className="text-xs sm:text-sm font-semibold truncate max-w-[40vw] sm:max-w-sm">
+              {lightboxImg.alt}
+            </p>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setZoomLevel((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
+                disabled={zoomLevel <= 1}
+                aria-label="Perkecil gambar"
+                className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="min-w-[48px] text-center text-xs font-bold tabular-nums text-amber-300">
+                {Math.round(zoomLevel * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomLevel((z) => Math.min(3, Number((z + 0.5).toFixed(1))))}
+                disabled={zoomLevel >= 3}
+                aria-label="Perbesar gambar"
+                className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              {zoomLevel > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setZoomLevel(1)}
+                  aria-label="Reset zoom ke 100%"
+                  className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={closeLightbox}
+                aria-label="Tutup pratinjau foto"
+                className="cursor-pointer min-h-[40px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 ml-1 transition-colors"
+              >
+                <X className="w-4 h-4" />
+                <span className="hidden sm:inline">Tutup</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Area Gambar Scrollable / Pannable saat Di-zoom */}
+          <div
+            className="flex-1 overflow-auto p-3 sm:p-6 flex"
+            onClick={closeLightbox}
+          >
+            <div
+              className="m-auto flex items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={lightboxImg.src}
+                alt={lightboxImg.alt}
+                referrerPolicy="no-referrer"
+                onClick={() => setZoomLevel((z) => (z < 2 ? 2 : 1))}
+                style={
+                  zoomLevel === 1
+                    ? undefined
+                    : {
+                        width: `${Math.round(zoomLevel * 92)}vmin`,
+                        maxWidth: 'none',
+                        maxHeight: 'none',
+                      }
+                }
+                className={`rounded-2xl shadow-2xl transition-all duration-200 select-none ${
+                  zoomLevel === 1
+                    ? 'max-w-[94vw] max-h-[78vh] object-contain cursor-zoom-in'
+                    : 'h-auto object-contain cursor-zoom-out'
+                }`}
+              />
+            </div>
+          </div>
+
+          {/* Petunjuk Singkat + Tombol Tutup Bawah untuk Mobile */}
+          <div
+            className="shrink-0 px-4 py-2.5 bg-zinc-950/80 border-t border-white/10 flex items-center justify-between gap-3 text-[11px] text-zinc-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>Ketuk gambar untuk zoom cepat · Geser layar saat diperbesar</span>
+            <button
+              type="button"
+              onClick={closeLightbox}
+              className="cursor-pointer sm:hidden min-h-[36px] px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold shrink-0"
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       )}
     </>

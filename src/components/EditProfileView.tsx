@@ -606,7 +606,7 @@ export const EditProfileView: React.FC<EditProfileViewProps> = ({
                       src={item.gambarBase64 || item.gambarUrl}
                       alt={item.judul || `Etalase ${idx + 1}`}
                       referrerPolicy="no-referrer"
-                      className="w-20 h-16 rounded-lg object-cover border border-stone-200 dark:border-zinc-700"
+                      className="max-h-28 w-auto max-w-[140px] rounded-lg object-contain border border-stone-200 dark:border-zinc-700 bg-stone-100 dark:bg-zinc-900"
                     />
                   )}
                   <label className="cursor-pointer inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-100 dark:hover:bg-zinc-800 text-xs font-semibold text-stone-700 dark:text-zinc-200">

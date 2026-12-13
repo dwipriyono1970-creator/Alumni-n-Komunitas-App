@@ -419,7 +419,7 @@ export const RegisterAlumniView: React.FC<RegisterAlumniViewProps> = ({
             <div className="space-y-4 pt-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-                  Bisa menampilkan hingga <strong className="text-stone-700 dark:text-zinc-200">{safeMaxEtalase} etalase</strong> · Rekomendasi foto produk: <strong className="text-stone-700 dark:text-zinc-200">1080 × 1080 px</strong> (1:1) atau <strong className="text-stone-700 dark:text-zinc-200">1080 × 1350 px</strong> (4:5).
+                  Bisa menampilkan hingga <strong className="text-stone-700 dark:text-zinc-200">{safeMaxEtalase} etalase</strong> · Bebas format <strong className="text-stone-700 dark:text-zinc-200">portrait, kotak, atau landscape</strong> (tampilan otomatis mengikuti flyer asli).
                 </p>
                 {etalaseItems.length < safeMaxEtalase && (
                   <button
@@ -507,7 +507,7 @@ export const RegisterAlumniView: React.FC<RegisterAlumniViewProps> = ({
                       <img
                         src={item.gambarBase64}
                         alt={`Pratinjau etalase ${idx + 1}`}
-                        className="w-full max-h-44 object-cover rounded-xl border border-stone-200 dark:border-zinc-700"
+                        className="w-full h-auto max-h-80 object-contain rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-100 dark:bg-zinc-900"
                       />
                     )}
                   </div>
