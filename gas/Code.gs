@@ -17,6 +17,7 @@ const SS = SpreadsheetApp.getActiveSpreadsheet();
 const TIMEZONE = 'Asia/Jakarta';
 const MAX_UPLOAD_BYTES = 1500000;
 const DELETABLE_SHEETS = ['Data_Alumni', 'Banner_Slider', 'Pengumuman', 'Kotak_Saran', 'Kerjasama_Komunitas'];
+const TEXT_COLUMNS = ['Kelas_1', 'Kelas_2', 'Kelas_3', 'No_WA', 'Pin_Profil'];
 
 const SHEET_SCHEMAS = {
   Data_Alumni: [
@@ -58,6 +59,9 @@ function initSheets() {
           sheet.getRange(1, nextCol).setValue(colName).setFontWeight('bold');
         }
       });
+    }
+    if (sheetName === 'Data_Alumni') {
+      formatTextColumnsOnSheet(sheet);
     }
   });
 
@@ -182,9 +186,9 @@ function doPost(e) {
           ID: id,
           Timestamp: new Date(),
           Nama: String(d.nama).trim(),
-          Kelas_1: String(d.kelas1).trim(),
-          Kelas_2: String(d.kelas2).trim(),
-          Kelas_3: String(d.kelas3).trim(),
+          Kelas_1: String(d.kelas1 || '').trim(),
+          Kelas_2: String(d.kelas2 || '').trim(),
+          Kelas_3: String(d.kelas3 || '').trim(),
           Foto_URL: fotoUrl,
           Kategori_Profesi: String(d.kategoriProfesi || 'Lainnya').trim(),
           Profesi: String(d.profesi).trim(),
@@ -205,7 +209,15 @@ function doPost(e) {
           Pin_Profil: pinClean,
           Status: 'PENDING'
         };
-        sheet.appendRow(headers.map(function (h) { return rowObj[h] !== undefined ? rowObj[h] : ''; }));
+        const nextRow = sheet.getLastRow() + 1;
+        headers.forEach(function (h, idx) {
+          if (TEXT_COLUMNS.indexOf(h) >= 0) {
+            sheet.getRange(nextRow, idx + 1).setNumberFormat('@');
+          }
+        });
+        sheet.getRange(nextRow, 1, 1, headers.length).setValues([
+          headers.map(function (h) { return rowObj[h] !== undefined ? rowObj[h] : ''; })
+        ]);
       });
 
       return jsonResponse({ status: 'success', id: id, message: 'Pendaftaran terkirim, menunggu verifikasi pengurus.' });
@@ -224,7 +236,7 @@ function doPost(e) {
       if (!found) {
         return jsonResponse({ status: 'error', message: 'Nomor WA atau PIN Pribadi tidak cocok.' });
       }
-      const safeProfile = Object.assign({}, found);
+      const safeProfile = normalizeAlumniRow(found);
       delete safeProfile.Pin_Profil;
       return jsonResponse({ status: 'success', profile: safeProfile });
     }
@@ -368,7 +380,7 @@ function doPost(e) {
           role: role,
           config: config,
           kerjasama: allKerjasama, // Muncul di dashboard Admin 1 DAN Admin 2!
-          alumni: role === 'Admin_1' ? getSheetObjects('Data_Alumni') : [],
+          alumni: role === 'Admin_1' ? getSheetObjects('Data_Alumni').map(normalizeAlumniRow) : [],
           banners: role === 'Admin_1' ? getSheetObjects('Banner_Slider').map(normalizeBannerRow) : [],
           pengumuman: role === 'Admin_1' ? getSheetObjects('Pengumuman').reverse() : [],
           saran: role === 'Admin_1' ? getSheetObjects('Kotak_Saran').reverse() : []
@@ -572,7 +584,7 @@ function getAllAppData() {
   const approvedAlumni = alumniRaw
     .filter(function (r) { return String(r.Status).toUpperCase() === 'APPROVED'; })
     .map(function (r) {
-      const clean = Object.assign({}, r);
+      const clean = normalizeAlumniRow(r);
       delete clean.Alamat_Privat;
       delete clean.Pin_Profil;
       if (String(clean.Izin_WA).toUpperCase() !== 'TRUE') clean.No_WA = '';
@@ -649,6 +661,46 @@ function formatDateCell(val) {
   return String(val).trim();
 }
 
+function formatTextColumnsOnSheet(sheet) {
+  if (!sheet || sheet.getLastColumn() === 0) return;
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const maxRows = Math.max(sheet.getMaxRows() - 1, 1);
+  headers.forEach(function (h, idx) {
+    if (TEXT_COLUMNS.indexOf(h) >= 0) {
+      sheet.getRange(2, idx + 1, maxRows, 1).setNumberFormat('@');
+    }
+  });
+}
+
+function normalizeKelasCell(val, isKelas1) {
+  if (val === null || val === undefined || val === '') return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    const day = Number(Utilities.formatDate(val, TIMEZONE, 'd'));
+    const month = Number(Utilities.formatDate(val, TIMEZONE, 'M'));
+    if (isKelas1) return '1-' + (day === 1 ? month : day);
+    return day + '-' + month;
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      const day = Number(Utilities.formatDate(parsed, TIMEZONE, 'd'));
+      const month = Number(Utilities.formatDate(parsed, TIMEZONE, 'M'));
+      if (isKelas1) return '1-' + (day === 1 ? month : day);
+      return day + '-' + month;
+    }
+  }
+  return s;
+}
+
+function normalizeAlumniRow(r) {
+  const copy = Object.assign({}, r);
+  copy.Kelas_1 = normalizeKelasCell(r.Kelas_1, true);
+  copy.Kelas_2 = normalizeKelasCell(r.Kelas_2, false);
+  copy.Kelas_3 = normalizeKelasCell(r.Kelas_3, false);
+  return copy;
+}
+
 function updateRowById(sheetName, id, fieldUpdates) {
   const sheet = getOrCreateSheet(sheetName);
   const data = sheet.getDataRange().getValues();
@@ -658,7 +710,11 @@ function updateRowById(sheetName, id, fieldUpdates) {
     if (String(data[i][0]) === String(id)) {
       Object.keys(fieldUpdates).forEach(function (fieldName) {
         const colIndex = headers.indexOf(fieldName) + 1;
-        if (colIndex > 0) sheet.getRange(i + 1, colIndex).setValue(fieldUpdates[fieldName]);
+        if (colIndex > 0) {
+          const cell = sheet.getRange(i + 1, colIndex);
+          if (TEXT_COLUMNS.indexOf(fieldName) >= 0) cell.setNumberFormat('@');
+          cell.setValue(fieldUpdates[fieldName]);
+        }
       });
       break;
     }

@@ -112,14 +112,29 @@ function parseMarketLinksJson(
   }
 }
 
+function normalizeKelasText(raw: unknown, isKelas1 = false): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const parsed = new Date(s);
+    if (!Number.isNaN(parsed.getTime())) {
+      const wib = new Date(parsed.getTime() + 7 * 60 * 60 * 1000);
+      const day = wib.getUTCDate();
+      const month = wib.getUTCMonth() + 1;
+      return isKelas1 ? `1-${day === 1 ? month : day}` : `${day}-${month}`;
+    }
+  }
+  return s;
+}
+
 function mapGasAlumni(row: Record<string, unknown>): AlumniRecord {
   const etalaseItems = parseEtalaseJson(row.Etalase_JSON);
   return {
     id: String(row.ID || ''),
     nama: String(row.Nama || ''),
-    kelas1: String(row.Kelas_1 || ''),
-    kelas2: String(row.Kelas_2 || ''),
-    kelas3: String(row.Kelas_3 || ''),
+    kelas1: normalizeKelasText(row.Kelas_1, true),
+    kelas2: normalizeKelasText(row.Kelas_2, false),
+    kelas3: normalizeKelasText(row.Kelas_3, false),
     fotoUrl: String(row.Foto_URL || ''),
     kategoriProfesi: String(row.Kategori_Profesi || 'Lainnya'),
     profesi: String(row.Profesi || ''),
