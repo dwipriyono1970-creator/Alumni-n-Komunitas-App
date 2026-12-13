@@ -76,14 +76,39 @@ import type {
   UpdateOwnProfilePayload,
 } from './types';
 
+function getInitialSharedMemberId(): string {
+  try {
+    return new URLSearchParams(window.location.search).get('anggota')?.trim() || '';
+  } catch {
+    return '';
+  }
+}
+
+function clearSharedQueryParam(): void {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('anggota')) {
+      url.searchParams.delete('anggota');
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export default function App() {
   const [data, setData] = useState<AppStateData>(INITIAL_APP_DATA);
   const [backendMode, setBackendMode] = useState<'gas' | 'local'>('local');
-  const [activeView, setActiveView] = useState<AppView>('landing');
+  const [initialDataLoaded, setInitialDataLoaded] = useState(false);
+  const [pendingSharedId, setPendingSharedId] = useState<string>(() => getInitialSharedMemberId());
+  const [openedFromShare, setOpenedFromShare] = useState(false);
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    getInitialSharedMemberId() ? 'home' : 'landing'
+  );
   const [previousView, setPreviousView] = useState<AppView>('home');
   const [directoryLayout, setDirectoryLayout] = useState<DirectoryLayout>('grid3');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [splashVisible, setSplashVisible] = useState(true);
+  const [splashVisible, setSplashVisible] = useState<boolean>(() => !getInitialSharedMemberId());
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
       return localStorage.getItem('alumni_theme') === 'dark';
@@ -126,12 +151,40 @@ export default function App() {
       setBackendMode(res.mode);
     } catch {
       setBackendMode('local');
+    } finally {
+      setInitialDataLoaded(true);
     }
   }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Sinkronisasi judul tab browser otomatis mengikuti app_title dari Sheet (dan profil yang sedang dibuka)
+  useEffect(() => {
+    const baseTitle = data.config.app_title?.trim() || 'ALUMNI n KOMUNITAS App';
+    if (selectedAlumni) {
+      const usaha = selectedAlumni.etalaseItems?.[0]?.judul || selectedAlumni.namaUsaha;
+      document.title = usaha
+        ? `${usaha} — ${selectedAlumni.nama} · ${baseTitle}`
+        : `${selectedAlumni.nama} · ${baseTitle}`;
+    } else {
+      document.title = baseTitle;
+    }
+  }, [data.config.app_title, selectedAlumni]);
+
+  // Buka otomatis profil/etalase anggota jika dibuka melalui link Share (?anggota=ID)
+  useEffect(() => {
+    if (!pendingSharedId || !initialDataLoaded) return;
+    const found = data.alumni.find(
+      (a) => a.status === 'APPROVED' && a.id === pendingSharedId
+    );
+    if (found) {
+      setSelectedAlumni(found);
+      setOpenedFromShare(true);
+    }
+    setPendingSharedId('');
+  }, [pendingSharedId, initialDataLoaded, data.alumni]);
 
   useEffect(() => {
     if (backendMode !== 'gas') return;
@@ -1122,9 +1175,23 @@ export default function App() {
       <AlumniProfileModal
         alumni={selectedAlumni}
         appMode={data.config.app_mode}
-        onClose={() => setSelectedAlumni(null)}
+        appTitle={data.config.app_title}
+        isFromShare={openedFromShare}
+        onClose={() => {
+          setSelectedAlumni(null);
+          setOpenedFromShare(false);
+          clearSharedQueryParam();
+        }}
+        onGoHome={() => {
+          setSelectedAlumni(null);
+          setOpenedFromShare(false);
+          clearSharedQueryParam();
+          navigate('landing');
+        }}
         onEditProfile={(person) => {
           setSelectedAlumni(null);
+          setOpenedFromShare(false);
+          clearSharedQueryParam();
           setEditPrefillWa(person.izinWa ? person.noWa : '');
           navigate('editProfile');
         }}

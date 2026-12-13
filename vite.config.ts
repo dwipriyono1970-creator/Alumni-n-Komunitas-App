@@ -2,22 +2,47 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const appName = (env.VITE_APP_NAME || process.env.VITE_APP_NAME || 'ALUMNI n KOMUNITAS App').trim();
+  const appShortName = (
+    env.VITE_APP_SHORT_NAME ||
+    process.env.VITE_APP_SHORT_NAME ||
+    (appName.length > 18 ? appName.slice(0, 18).trim() : appName)
+  ).trim();
+
   return {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-client-app-name',
+        transformIndexHtml(html) {
+          const safeName = appName.replace(/"/g, '&quot;');
+          const safeShort = appShortName.replace(/"/g, '&quot;');
+          return html
+            .replace(/<title>.*?<\/title>/, `<title>${safeName}</title>`)
+            .replace(
+              /<meta property="og:title" content=".*?" \/>/,
+              `<meta property="og:title" content="${safeName}" />`
+            )
+            .replace(
+              /<meta name="apple-mobile-web-app-title" content=".*?" \/>/,
+              `<meta name="apple-mobile-web-app-title" content="${safeShort}" />`
+            );
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Ikatan Alumni Sekolah',
-          short_name: 'Alumni App',
-          description: 'Aplikasi resmi direktori alumni, jejaring usaha anggota, ruang ibadah harian, dan informasi keluarga besar Ikatan Alumni.',
+          name: appName,
+          short_name: appShortName,
+          description: `Aplikasi resmi direktori, etalase usaha anggota, ruang ibadah harian, dan informasi ${appName}.`,
           start_url: '/',
           scope: '/',
           display: 'standalone',

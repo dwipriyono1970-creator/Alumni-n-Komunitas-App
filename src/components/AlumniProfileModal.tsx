@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  AtSign,
   Briefcase,
   Building2,
+  Check,
   EyeOff,
   Globe,
   GraduationCap,
   Heart,
+  Home,
   MapPin,
   MessageCircle,
   PencilLine,
@@ -25,7 +28,10 @@ import type { AlumniRecord, AppMode, EtalaseItem } from '../types';
 interface AlumniProfileModalProps {
   alumni: AlumniRecord | null;
   appMode?: AppMode;
+  appTitle?: string;
+  isFromShare?: boolean;
   onClose: () => void;
+  onGoHome?: () => void;
   onEditProfile?: (alumni: AlumniRecord) => void;
 }
 
@@ -75,13 +81,17 @@ function getEtalaseList(alumni: AlumniRecord): EtalaseItem[] {
 export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
   alumni,
   appMode = 'alumni',
+  appTitle = 'ALUMNI n KOMUNITAS App',
+  isFromShare = false,
   onClose,
+  onGoHome,
   onEditProfile,
 }) => {
   const isKomunitas = appMode === 'komunitas';
   const [imgError, setImgError] = useState(false);
   const [lightboxImg, setLightboxImg] = useState<{ src: string; alt: string } | null>(null);
   const [zoomLevel, setZoomLevel] = useState(1);
+  const [shareFeedback, setShareFeedback] = useState<string>('');
 
   const openLightbox = (src: string, alt: string) => {
     setZoomLevel(1);
@@ -114,6 +124,43 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
   const canShowWeb = alumni.izinWeb && Boolean(alumni.linkWeb);
   const hasAnyContact = canShowWa || canShowSosmed || canShowWeb;
   const etalaseList = getEtalaseList(alumni);
+  const primaryUsahaTitle = etalaseList[0]?.judul || alumni.namaUsaha || '';
+
+  const buildShareData = () => {
+    const baseUrl = `${window.location.origin}${window.location.pathname}`;
+    const shareUrl = `${baseUrl}?anggota=${encodeURIComponent(alumni.id)}`;
+    const shareText = primaryUsahaTitle
+      ? `Lihat etalase usaha "${primaryUsahaTitle}" milik ${alumni.nama} di ${appTitle}:`
+      : `Lihat profil ${alumni.nama} (${alumni.profesi}) di ${appTitle}:`;
+    return {
+      title: primaryUsahaTitle ? `${primaryUsahaTitle} — ${alumni.nama}` : alumni.nama,
+      text: shareText,
+      url: shareUrl,
+    };
+  };
+
+  const handleShareProfile = async () => {
+    const { title, text, url } = buildShareData();
+    const fullText = `${text}\n${url}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title, text, url });
+        setShareFeedback('Berhasil dibagikan!');
+        window.setTimeout(() => setShareFeedback(''), 3000);
+        return;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(fullText);
+      setShareFeedback('Link & info usaha disalin — siap ditempel ke WhatsApp!');
+      window.setTimeout(() => setShareFeedback(''), 4000);
+    } catch {
+      setShareFeedback(url);
+    }
+  };
 
   return (
     <>
@@ -290,22 +337,55 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
             )}
 
             <div className="pt-4 border-t border-stone-100 dark:border-zinc-800 space-y-2.5">
-              {canShowWa && (
-                <a
-                  href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
-                    `Assalamualaikum ${alumni.nama}, salam silaturahmi dari Direktori ${isKomunitas ? 'Komunitas' : 'Ikatan Alumni'}.`
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="cursor-pointer w-full min-h-[44px] rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+              {canShowWa ? (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <a
+                    href={`https://wa.me/${cleanWa}?text=${encodeURIComponent(
+                      `Assalamualaikum ${alumni.nama}, saya melihat profil & usaha Anda di ${appTitle}.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cursor-pointer min-h-[44px] px-3 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>WhatsApp</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleShareProfile}
+                    className="cursor-pointer min-h-[44px] px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    {shareFeedback ? (
+                      <Check className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <Share2 className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{shareFeedback ? 'Tersalin' : 'Bagikan'}</span>
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleShareProfile}
+                  className="cursor-pointer w-full min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-stone-950 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Hubungi via WhatsApp</span>
-                </a>
+                  {shareFeedback ? (
+                    <Check className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Share2 className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{shareFeedback ? 'Link Disalin!' : 'Bagikan Profil & Etalase Ini'}</span>
+                </button>
+              )}
+
+              {shareFeedback && (
+                <p className="text-[11px] font-medium text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/70 rounded-xl px-3 py-2 text-center break-all">
+                  {shareFeedback}
+                </p>
               )}
 
               {(canShowSosmed || canShowWeb) && (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className={`grid gap-2.5 ${canShowSosmed && canShowWeb ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   {canShowSosmed && (
                     <a
                       href={alumni.linkSosmed}
@@ -313,7 +393,7 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
                       rel="noopener noreferrer"
                       className="cursor-pointer min-h-[44px] rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-700 text-stone-800 dark:text-zinc-100 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Share2 className="w-4 h-4" />
+                      <AtSign className="w-4 h-4" />
                       <span>Media Sosial</span>
                     </a>
                   )}
@@ -336,6 +416,21 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
                   <EyeOff className="w-4 h-4 shrink-0" />
                   <span>Anggota ini memilih menyembunyikan kontak langsung.</span>
                 </div>
+              )}
+
+              {onGoHome && (
+                <button
+                  type="button"
+                  onClick={onGoHome}
+                  className="cursor-pointer w-full min-h-[44px] px-4 rounded-xl border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/85 dark:bg-teal-950/45 hover:bg-teal-100 dark:hover:bg-teal-950/75 text-teal-900 dark:text-teal-200 text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Home className="w-4 h-4 shrink-0" />
+                  <span>
+                    {isFromShare
+                      ? `Lihat Aplikasi ${appTitle} · Beranda`
+                      : 'Lihat Aplikasi Ini · Beranda'}
+                  </span>
+                </button>
               )}
 
               {onEditProfile && (
