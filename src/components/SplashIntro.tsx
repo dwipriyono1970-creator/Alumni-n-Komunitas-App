@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FastForward } from 'lucide-react';
 import type { AppConfig } from '../types';
 
@@ -10,24 +10,29 @@ interface SplashIntroProps {
 
 export const SplashIntro: React.FC<SplashIntroProps> = ({ visible, config, onFinish }) => {
   const [elapsedMs, setElapsedMs] = useState(0);
+  const onFinishRef = useRef(onFinish);
+
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
 
   useEffect(() => {
     if (!visible) return;
+    let elapsed = 0;
     setElapsedMs(0);
     const interval = window.setInterval(() => {
-      setElapsedMs((prev) => {
-        const next = prev + 100;
-        if (next >= 5000) {
-          window.clearInterval(interval);
-          onFinish();
-          return 5000;
-        }
-        return next;
-      });
+      elapsed += 100;
+      if (elapsed >= 5000) {
+        window.clearInterval(interval);
+        setElapsedMs(5000);
+        onFinishRef.current();
+      } else {
+        setElapsedMs(elapsed);
+      }
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [visible, onFinish]);
+  }, [visible]);
 
   if (!visible) return null;
 
