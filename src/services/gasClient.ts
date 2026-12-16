@@ -11,6 +11,8 @@ import type {
   KerjasamaPayload,
   KerjasamaRecord,
   KerjasamaStatus,
+  MengenangPayload,
+  MengenangRecord,
   PengumumanRecord,
   RegisterAlumniPayload,
   SaranRecord,
@@ -64,6 +66,7 @@ export function loadLocalState(): AppStateData {
           ...parsed,
           config: { ...INITIAL_APP_DATA.config, ...parsed.config },
           kerjasama: Array.isArray(parsed.kerjasama) ? parsed.kerjasama : INITIAL_APP_DATA.kerjasama,
+          mengenang: Array.isArray(parsed.mengenang) ? parsed.mengenang : INITIAL_APP_DATA.mengenang,
         };
       }
     }
@@ -214,6 +217,19 @@ function mapGasKerjasama(row: Record<string, unknown>): KerjasamaRecord {
   };
 }
 
+function mapGasMengenang(row: Record<string, unknown>): MengenangRecord {
+  return {
+    id: String(row.ID || ''),
+    nama: String(row.Nama || ''),
+    keterangan: String(row.Keterangan || ''),
+    tanggalWafat: String(row.Tanggal_Wafat || ''),
+    tempatMakam: String(row.Tempat_Makam || ''),
+    pesanDoa: String(row.Pesan_Doa || ''),
+    fotoUrl: String(row.Foto_URL || ''),
+    createdAt: row.Timestamp ? String(row.Timestamp) : undefined,
+  };
+}
+
 function parseBoolConfig(raw: string | undefined, fallback: boolean): boolean {
   if (raw === undefined) return fallback;
   const v = String(raw).trim().toLowerCase();
@@ -252,6 +268,9 @@ function mergeConfig(raw: Record<string, string> | undefined, fallback: AppConfi
     market_connect_enabled: parseBoolConfig(raw.market_connect_enabled, fallback.market_connect_enabled),
     market_connect_title: raw.market_connect_title ?? fallback.market_connect_title,
     market_connect_links: parseMarketLinksJson(raw.market_connect_links, fallback.market_connect_links),
+    mengenang_enabled: parseBoolConfig(raw.mengenang_enabled, fallback.mengenang_enabled),
+    mengenang_title: raw.mengenang_title ?? fallback.mengenang_title,
+    mengenang_subtitle: raw.mengenang_subtitle ?? fallback.mengenang_subtitle,
   };
 }
 
@@ -309,6 +328,7 @@ export async function fetchAllData(): Promise<{ data: AppStateData; mode: 'gas' 
     pengumuman: Array.isArray(json.pengumuman) ? json.pengumuman.map(mapGasPengumuman) : [],
     saran: Array.isArray(json.saran) ? json.saran.map(mapGasSaran) : [],
     kerjasama: [],
+    mengenang: Array.isArray(json.mengenang) ? json.mengenang.map(mapGasMengenang) : [],
     onlineCount: Number(json.stats?.onlineCount || 1),
     pendingCount: Number(json.stats?.pendingCount || 0),
   };
@@ -561,6 +581,7 @@ export async function verifyAndFetchAdminDashboard(
   pengumuman: PengumumanRecord[];
   saran: SaranRecord[];
   kerjasama: KerjasamaRecord[];
+  mengenang: MengenangRecord[];
   config: AppConfig;
 }> {
   const gasUrl = getGasApiUrl();
@@ -571,6 +592,7 @@ export async function verifyAndFetchAdminDashboard(
       pengumuman?: Record<string, unknown>[];
       saran?: Record<string, unknown>[];
       kerjasama?: Record<string, unknown>[];
+      mengenang?: Record<string, unknown>[];
       config?: Record<string, string>;
     }>(gasUrl, { action: 'admin_getDashboardData', role, pin });
     return {
@@ -579,6 +601,7 @@ export async function verifyAndFetchAdminDashboard(
       pengumuman: Array.isArray(res.pengumuman) && res.pengumuman.length > 0 ? res.pengumuman.map(mapGasPengumuman) : currentState.pengumuman,
       saran: Array.isArray(res.saran) && res.saran.length > 0 ? res.saran.map(mapGasSaran) : currentState.saran,
       kerjasama: Array.isArray(res.kerjasama) ? res.kerjasama.map(mapGasKerjasama) : currentState.kerjasama,
+      mengenang: Array.isArray(res.mengenang) ? res.mengenang.map(mapGasMengenang) : currentState.mengenang,
       config: mergeConfig(res.config, currentState.config),
     };
   }
@@ -594,6 +617,7 @@ export async function verifyAndFetchAdminDashboard(
     pengumuman: currentState.pengumuman,
     saran: currentState.saran,
     kerjasama: currentState.kerjasama,
+    mengenang: currentState.mengenang,
     config: currentState.config,
   };
 }
@@ -669,7 +693,13 @@ export async function adminUpdateKerjasamaStatusApi(
 export async function adminDeleteRowApi(
   role: AdminRole,
   pin: string,
-  sheetName: 'Data_Alumni' | 'Banner_Slider' | 'Pengumuman' | 'Kotak_Saran' | 'Kerjasama_Komunitas',
+  sheetName:
+    | 'Data_Alumni'
+    | 'Banner_Slider'
+    | 'Pengumuman'
+    | 'Kotak_Saran'
+    | 'Kerjasama_Komunitas'
+    | 'Mengenang_Wafat',
   id: string,
   currentState: AppStateData
 ): Promise<AppStateData> {
@@ -690,6 +720,8 @@ export async function adminDeleteRowApi(
     nextState = { ...nextState, saran: currentState.saran.filter((s) => s.id !== id) };
   } else if (sheetName === 'Kerjasama_Komunitas') {
     nextState = { ...nextState, kerjasama: currentState.kerjasama.filter((k) => k.id !== id) };
+  } else if (sheetName === 'Mengenang_Wafat') {
+    nextState = { ...nextState, mengenang: currentState.mengenang.filter((m) => m.id !== id) };
   }
   if (!gasUrl) saveLocalState(nextState);
   return nextState;
@@ -754,6 +786,91 @@ export async function adminAddPengumumanApi(
     status: 'AKTIF',
   };
   const nextState: AppStateData = { ...currentState, pengumuman: [item, ...currentState.pengumuman] };
+  if (!gasUrl) saveLocalState(nextState);
+  return nextState;
+}
+
+export async function adminAddMengenangApi(
+  pin: string,
+  payload: MengenangPayload,
+  currentState: AppStateData
+): Promise<AppStateData> {
+  const gasUrl = getGasApiUrl();
+  let newId = `MNG-${Date.now()}`;
+  let resolvedFotoUrl = payload.fotoBase64 || payload.fotoUrl || '';
+
+  if (gasUrl) {
+    const res = await postToGas<{ id?: string; fotoUrl?: string }>(gasUrl, {
+      action: 'admin_addMengenang',
+      role: 'Admin_1',
+      pin,
+      data: payload,
+    });
+    if (res.id) newId = res.id;
+    if (res.fotoUrl !== undefined) resolvedFotoUrl = res.fotoUrl;
+  }
+
+  const item: MengenangRecord = {
+    id: newId,
+    nama: payload.nama.trim(),
+    keterangan: payload.keterangan.trim(),
+    tanggalWafat: payload.tanggalWafat.trim(),
+    tempatMakam: payload.tempatMakam.trim(),
+    pesanDoa: payload.pesanDoa.trim(),
+    fotoUrl: resolvedFotoUrl,
+    createdAt: new Date().toISOString().slice(0, 10),
+  };
+
+  const nextState: AppStateData = {
+    ...currentState,
+    mengenang: [item, ...currentState.mengenang],
+  };
+  if (!gasUrl) saveLocalState(nextState);
+  return nextState;
+}
+
+export async function adminEditMengenangApi(
+  pin: string,
+  id: string,
+  payload: MengenangPayload,
+  currentState: AppStateData
+): Promise<AppStateData> {
+  const gasUrl = getGasApiUrl();
+  let resolvedFotoUrl: string | undefined;
+
+  if (gasUrl) {
+    const res = await postToGas<{ fotoUrl?: string }>(gasUrl, {
+      action: 'admin_editMengenang',
+      role: 'Admin_1',
+      pin,
+      id,
+      data: payload,
+    });
+    if (res.fotoUrl !== undefined) resolvedFotoUrl = res.fotoUrl;
+  }
+
+  const updatedList = currentState.mengenang.map((m) => {
+    if (m.id !== id) return m;
+    let nextFoto = m.fotoUrl;
+    if (payload.removeFoto) {
+      nextFoto = '';
+    } else if (resolvedFotoUrl !== undefined) {
+      nextFoto = resolvedFotoUrl;
+    } else if (payload.fotoBase64) {
+      nextFoto = payload.fotoBase64;
+    }
+    return {
+      ...m,
+      nama: payload.nama.trim(),
+      keterangan: payload.keterangan.trim(),
+      tanggalWafat: payload.tanggalWafat.trim(),
+      tempatMakam: payload.tempatMakam.trim(),
+      pesanDoa: payload.pesanDoa.trim(),
+      fotoUrl: nextFoto,
+    };
+  });
+
+  const nextState: AppStateData = { ...currentState, mengenang: updatedList };
   if (!gasUrl) saveLocalState(nextState);
   return nextState;
 }

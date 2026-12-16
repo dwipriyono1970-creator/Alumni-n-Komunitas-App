@@ -12,6 +12,7 @@ import {
   Globe,
   GraduationCap,
   Handshake,
+  Heart,
   MapPin,
   Megaphone,
   MessageCircle,
@@ -30,6 +31,7 @@ interface LandingAndAboutViewProps {
   config: AppConfig;
   alumni: AlumniRecord[];
   onlineCount: number;
+  mengenangCount: number;
   onNavigate: (view: AppView) => void;
   onOpenKerjasama: (intent: KerjasamaIntent) => void;
   onSelectAlumni: (alumni: AlumniRecord) => void;
@@ -50,6 +52,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
   config,
   alumni,
   onlineCount,
+  mengenangCount,
   onNavigate,
   onOpenKerjasama,
   onSelectAlumni,
@@ -262,6 +265,19 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                 </span>
                 <ArrowRight className="w-3.5 h-3.5 text-stone-400" />
               </button>
+              {config.mengenang_enabled && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('mengenang')}
+                  className="cursor-pointer min-h-[42px] px-4 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-700 hover:border-amber-500 text-stone-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-between transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Heart className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Mengenang / Wafat ({mengenangCount})</span>
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-stone-400" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onNavigate('saran')}

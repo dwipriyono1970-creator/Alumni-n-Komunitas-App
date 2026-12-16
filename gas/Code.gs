@@ -16,8 +16,8 @@
 const SS = SpreadsheetApp.getActiveSpreadsheet();
 const TIMEZONE = 'Asia/Jakarta';
 const MAX_UPLOAD_BYTES = 1500000;
-const DELETABLE_SHEETS = ['Data_Alumni', 'Banner_Slider', 'Pengumuman', 'Kotak_Saran', 'Kerjasama_Komunitas'];
-const TEXT_COLUMNS = ['Kelas_1', 'Kelas_2', 'Kelas_3', 'No_WA', 'Pin_Profil'];
+const DELETABLE_SHEETS = ['Data_Alumni', 'Banner_Slider', 'Pengumuman', 'Kotak_Saran', 'Kerjasama_Komunitas', 'Mengenang_Wafat'];
+const TEXT_COLUMNS = ['Kelas_1', 'Kelas_2', 'Kelas_3', 'No_WA', 'Pin_Profil', 'Tanggal_Wafat'];
 
 const SHEET_SCHEMAS = {
   Data_Alumni: [
@@ -35,6 +35,9 @@ const SHEET_SCHEMAS = {
   Kerjasama_Komunitas: [
     'ID', 'Tanggal', 'Nama_Pengusul', 'Nama_Komunitas', 'Bidang_Komunitas',
     'Bentuk_Kerjasama', 'No_WA', 'Catatan', 'Status'
+  ],
+  Mengenang_Wafat: [
+    'ID', 'Timestamp', 'Nama', 'Keterangan', 'Tanggal_Wafat', 'Tempat_Makam', 'Pesan_Doa', 'Foto_URL'
   ],
   App_Config: ['Key', 'Value'],
   Active_Users: ['Session_ID', 'Last_Seen'],
@@ -60,7 +63,7 @@ function initSheets() {
         }
       });
     }
-    if (sheetName === 'Data_Alumni') {
+    if (sheetName === 'Data_Alumni' || sheetName === 'Mengenang_Wafat') {
       formatTextColumnsOnSheet(sheet);
     }
   });
@@ -103,7 +106,10 @@ function initSheets() {
     ['partner_wa_tim_app', '6281234567890'],
     ['market_connect_enabled', 'false'],
     ['market_connect_title', 'Jaringan Komunitas & Pasar Lebih Luas'],
-    ['market_connect_links', '[]']
+    ['market_connect_links', '[]'],
+    ['mengenang_enabled', 'true'],
+    ['mengenang_title', 'Mengenang · In Memoriam'],
+    ['mengenang_subtitle', 'Mendoakan dan mengenang kebaikan para sahabat, sesepuh, serta anggota keluarga besar yang telah mendahului kita.']
   ];
 
   defaults.forEach(function (row) {
@@ -383,7 +389,8 @@ function doPost(e) {
           alumni: role === 'Admin_1' ? getSheetObjects('Data_Alumni').map(normalizeAlumniRow) : [],
           banners: role === 'Admin_1' ? getSheetObjects('Banner_Slider').map(normalizeBannerRow) : [],
           pengumuman: role === 'Admin_1' ? getSheetObjects('Pengumuman').reverse() : [],
-          saran: role === 'Admin_1' ? getSheetObjects('Kotak_Saran').reverse() : []
+          saran: role === 'Admin_1' ? getSheetObjects('Kotak_Saran').reverse() : [],
+          mengenang: role === 'Admin_1' ? getSheetObjects('Mengenang_Wafat').map(normalizeMengenangRow).reverse() : []
         });
       }
 
@@ -476,10 +483,67 @@ function doPost(e) {
         return jsonResponse({ status: 'success', id: id });
       }
 
+      if (action === 'admin_addMengenang') {
+        if (role !== 'Admin_1') return jsonResponse({ status: 'error', message: 'Hanya Admin 1 yang berwenang.' });
+        const d = payload.data || {};
+        if (!d.nama || !String(d.nama).trim()) {
+          return jsonResponse({ status: 'error', message: 'Nama anggota yang dikenang wajib diisi.' });
+        }
+        const id = 'MNG-' + new Date().getTime();
+        let fotoUrl = sanitizeHttpUrl(d.fotoUrl || '');
+        if (isBase64Image(d.fotoBase64)) {
+          const up = uploadFileToGithub('mengenang/' + id + '.webp', stripBase64Prefix(d.fotoBase64), 'Foto mengenang ' + sanitizeCommitText(d.nama));
+          fotoUrl = up.cdnUrl;
+        }
+        const tglCreated = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
+        withScriptLock(function () {
+          const sheet = getOrCreateSheet('Mengenang_Wafat');
+          const nextRow = sheet.getLastRow() + 1;
+          sheet.getRange(nextRow, 5).setNumberFormat('@');
+          sheet.getRange(nextRow, 1, 1, 8).setValues([[
+            id,
+            tglCreated,
+            String(d.nama || '').trim(),
+            String(d.keterangan || '').trim(),
+            String(d.tanggalWafat || '').trim(),
+            String(d.tempatMakam || '').trim(),
+            String(d.pesanDoa || '').trim(),
+            fotoUrl
+          ]]);
+        });
+        return jsonResponse({ status: 'success', id: id, fotoUrl: fotoUrl, message: 'Data mengenang berhasil ditambahkan.' });
+      }
+
+      if (action === 'admin_editMengenang') {
+        if (role !== 'Admin_1') return jsonResponse({ status: 'error', message: 'Hanya Admin 1 yang berwenang.' });
+        const d = payload.data || {};
+        if (!payload.id) return jsonResponse({ status: 'error', message: 'ID data tidak ditemukan.' });
+        const updates = {};
+        if (d.nama !== undefined) updates.Nama = String(d.nama).trim();
+        if (d.keterangan !== undefined) updates.Keterangan = String(d.keterangan).trim();
+        if (d.tanggalWafat !== undefined) updates.Tanggal_Wafat = String(d.tanggalWafat).trim();
+        if (d.tempatMakam !== undefined) updates.Tempat_Makam = String(d.tempatMakam).trim();
+        if (d.pesanDoa !== undefined) updates.Pesan_Doa = String(d.pesanDoa).trim();
+        let fotoUrl;
+        if (d.removeFoto) {
+          updates.Foto_URL = '';
+          fotoUrl = '';
+        } else if (isBase64Image(d.fotoBase64)) {
+          const up = uploadFileToGithub('mengenang/' + payload.id + '-' + new Date().getTime() + '.webp', stripBase64Prefix(d.fotoBase64), 'Update foto mengenang ' + sanitizeCommitText(d.nama || payload.id));
+          updates.Foto_URL = up.cdnUrl;
+          fotoUrl = up.cdnUrl;
+        }
+        withScriptLock(function () {
+          updateRowById('Mengenang_Wafat', payload.id, updates);
+        });
+        return jsonResponse({ status: 'success', fotoUrl: fotoUrl, message: 'Data mengenang berhasil diperbarui.' });
+      }
+
       if (action === 'admin_saveConfig') {
         const admin1Keys = [
           'banner_slot_count', 'tarif_15', 'tarif_30', 'tarif_60', 'wa_pengurus', 'marquee_text',
-          'market_connect_enabled', 'market_connect_title', 'market_connect_links'
+          'market_connect_enabled', 'market_connect_title', 'market_connect_links',
+          'mengenang_enabled', 'mengenang_title', 'mengenang_subtitle'
         ];
         const admin2Keys = [
           'app_mode', 'app_title', 'app_tagline', 'intro_logo_shape', 'intro_logo',
@@ -487,7 +551,8 @@ function doPost(e) {
           'about_community_title', 'about_community_story', 'about_community_region',
           'partner_offer_enabled', 'partner_offer_title', 'partner_annual_fee',
           'partner_offer_summary', 'partner_offer_benefits', 'partner_contract_text', 'partner_wa_tim_app',
-          'market_connect_enabled', 'market_connect_title', 'market_connect_links'
+          'market_connect_enabled', 'market_connect_title', 'market_connect_links',
+          'mengenang_enabled', 'mengenang_title', 'mengenang_subtitle'
         ];
         const allowedKeys = role === 'Admin_1' ? admin1Keys : (role === 'Admin_2' ? admin2Keys : []);
         const incoming = payload.configs || {};
@@ -607,7 +672,8 @@ function getAllAppData() {
     banners: activeBanners,
     alumni: approvedAlumni,
     pengumuman: getSheetObjects('Pengumuman').filter(function (p) { return String(p.Status).toUpperCase() === 'AKTIF'; }).reverse(),
-    saran: getSheetObjects('Kotak_Saran').filter(function (s) { return String(s.Status_Tampil).toUpperCase() === 'TAMPIL'; }).reverse()
+    saran: getSheetObjects('Kotak_Saran').filter(function (s) { return String(s.Status_Tampil).toUpperCase() === 'TAMPIL'; }).reverse(),
+    mengenang: getSheetObjects('Mengenang_Wafat').map(normalizeMengenangRow).reverse()
   };
 }
 
@@ -698,6 +764,13 @@ function normalizeAlumniRow(r) {
   copy.Kelas_1 = normalizeKelasCell(r.Kelas_1, true);
   copy.Kelas_2 = normalizeKelasCell(r.Kelas_2, false);
   copy.Kelas_3 = normalizeKelasCell(r.Kelas_3, false);
+  return copy;
+}
+
+function normalizeMengenangRow(r) {
+  const copy = Object.assign({}, r);
+  copy.Tanggal_Wafat = formatDateCell(r.Tanggal_Wafat);
+  copy.Timestamp = formatDateCell(r.Timestamp);
   return copy;
 }
 

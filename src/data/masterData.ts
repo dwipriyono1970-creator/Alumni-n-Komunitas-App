@@ -283,6 +283,10 @@ export const INITIAL_APP_DATA: AppStateData = {
         deskripsi: 'Ruang temu peluang usaha, kemitraan agen, dan bazar bersama lintas wilayah.',
       },
     ],
+    mengenang_enabled: true,
+    mengenang_title: 'Mengenang · In Memoriam',
+    mengenang_subtitle:
+      'Mendoakan dan mengenang kebaikan para sahabat, sesepuh, serta anggota keluarga besar yang telah mendahului kita.',
   },
   banners: [
     {
@@ -636,6 +640,30 @@ export const INITIAL_APP_DATA: AppStateData = {
       noWa: '6281234567802',
       catatan: 'Siap menyediakan 10 stan gratis untuk anggota alumni pada acara festival akhir bulan.',
       status: 'BARU',
+    },
+  ],
+  mengenang: [
+    {
+      id: 'MNG-501',
+      nama: 'Alm. H. Suryadi Pratama',
+      keterangan: 'Kelas 3-A1-2 · Pengurus Bidang Sosial',
+      tanggalWafat: '14 Maret 2025',
+      tempatMakam: 'TPU Tanah Kusir, Jakarta Selatan',
+      pesanDoa:
+        'Sahabat yang selalu ringan tangan membantu kegiatan sosial dan silaturahmi. Semoga husnul khotimah dan dilapangkan kuburnya.',
+      fotoUrl: '',
+      createdAt: '2025-03-15',
+    },
+    {
+      id: 'MNG-502',
+      nama: 'Almh. Hj. Ratna Kusuma',
+      keterangan: 'Kelas 3-A2-4 · Majelis Taklim & Warga RT 03',
+      tanggalWafat: '02 Agustus 2024',
+      tempatMakam: 'Pemakaman Keluarga, Kota Serang',
+      pesanDoa:
+        'Sosok yang hangat, ramah, dan penggerak pengajian rutin. Semoga seluruh amal kebaikan beliau menjadi cahaya abadi.',
+      fotoUrl: '',
+      createdAt: '2024-08-03',
     },
   ],
 };

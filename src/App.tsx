@@ -7,6 +7,7 @@ import {
   Grid2x2,
   Grid3x3,
   Handshake,
+  Heart,
   Home,
   Info,
   List,
@@ -35,6 +36,7 @@ import { EditProfileView } from './components/EditProfileView';
 import { InfoView, SaranView } from './components/InfoAndSaranViews';
 import { KerjasamaView } from './components/KerjasamaView';
 import { LandingAndAboutView, type KerjasamaIntent } from './components/LandingAndAboutView';
+import { MengenangView } from './components/MengenangView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { PribadiHubView } from './components/PribadiHubView';
 import { RegisterAlumniView } from './components/RegisterAlumniView';
@@ -47,9 +49,11 @@ import {
 } from './data/masterData';
 import {
   adminActivateBannerApi,
+  adminAddMengenangApi,
   adminAddPengumumanApi,
   adminDeleteRowApi,
   adminEditAlumniApi,
+  adminEditMengenangApi,
   adminSaveConfigApi,
   adminUpdateAlumniStatusApi,
   adminUpdateKerjasamaStatusApi,
@@ -72,6 +76,7 @@ import type {
   DirectoryLayout,
   KerjasamaPayload,
   KerjasamaStatus,
+  MengenangPayload,
   RegisterAlumniPayload,
   UpdateOwnProfilePayload,
 } from './types';
@@ -239,7 +244,13 @@ export default function App() {
 
   const navigate = (view: AppView) => {
     if (view !== activeView) {
-      if (activeView === 'landing' || activeView === 'home' || activeView === 'info' || activeView === 'pribadi') {
+      if (
+        activeView === 'landing' ||
+        activeView === 'home' ||
+        activeView === 'info' ||
+        activeView === 'mengenang' ||
+        activeView === 'pribadi'
+      ) {
         setPreviousView(activeView);
       }
       setActiveView(view);
@@ -322,6 +333,7 @@ export default function App() {
       pengumuman: dash.pengumuman,
       saran: dash.saran,
       kerjasama: dash.kerjasama,
+      mengenang: dash.mengenang,
       config: dash.config,
       pendingCount: dash.alumni.filter((a) => a.status === 'PENDING').length,
     }));
@@ -367,7 +379,13 @@ export default function App() {
   };
 
   const handleDeleteRow = async (
-    sheet: 'Data_Alumni' | 'Banner_Slider' | 'Pengumuman' | 'Kotak_Saran' | 'Kerjasama_Komunitas',
+    sheet:
+      | 'Data_Alumni'
+      | 'Banner_Slider'
+      | 'Pengumuman'
+      | 'Kotak_Saran'
+      | 'Kerjasama_Komunitas'
+      | 'Mengenang_Wafat',
     id: string
   ) => {
     if (!admin1Pin) return;
@@ -390,11 +408,34 @@ export default function App() {
     notify('Pengumuman Diterbitkan', 'Informasi baru sudah tampil di halaman Pengumuman.');
   };
 
+  const handleAddMengenang = async (payload: MengenangPayload) => {
+    if (!admin1Pin) return;
+    const next = await adminAddMengenangApi(admin1Pin, payload, data);
+    setData(next);
+    notify('Data Mengenang Ditambahkan', 'Catatan mengenang telah tersimpan dan tampil saat fitur aktif.');
+  };
+
+  const handleEditMengenang = async (id: string, payload: MengenangPayload) => {
+    if (!admin1Pin) return;
+    const next = await adminEditMengenangApi(admin1Pin, id, payload, data);
+    setData(next);
+    notify('Data Mengenang Diperbarui', 'Perubahan catatan mengenang berhasil disimpan.');
+  };
+
   const handleAdmin1SaveConfig = async (cfg: Partial<AppConfig>) => {
     if (!admin1Pin) return;
     const next = await adminSaveConfigApi('Admin_1', admin1Pin, cfg, data);
     setData(next);
-    notify('Pengaturan Disimpan', 'Pengaturan pengurus (banner, kas, atau jaringan pasar) berhasil diperbarui.');
+    if (cfg.mengenang_enabled !== undefined) {
+      notify(
+        cfg.mengenang_enabled ? 'Fitur Mengenang Diaktifkan' : 'Fitur Mengenang Dinonaktifkan',
+        cfg.mengenang_enabled
+          ? 'Menu dan halaman Mengenang kini tampil untuk seluruh anggota.'
+          : 'Menu dan halaman Mengenang disembunyikan dari tampilan publik.'
+      );
+      return;
+    }
+    notify('Pengaturan Disimpan', 'Pengaturan pengurus berhasil diperbarui.');
   };
 
   // Admin 2 handlers
@@ -497,7 +538,10 @@ export default function App() {
                 { id: 'editProfile', label: 'Edit Profil' },
                 { id: 'pribadi', label: 'Pribadi Hub' },
                 { id: 'info', label: 'Pengumuman' },
-              ] as const
+                ...(data.config.mengenang_enabled
+                  ? [{ id: 'mengenang' as const, label: 'Mengenang' }]
+                  : []),
+              ] as Array<{ id: AppView; label: string }>
             ).map((link) => (
               <button
                 key={link.id}
@@ -609,15 +653,18 @@ export default function App() {
             <nav className="flex-1 overflow-y-auto p-3 space-y-1">
               {(
                 [
-                  { id: 'landing', label: 'Beranda & Tentang App', icon: Info },
-                  { id: 'home', label: `Direktori ${groupLabel}`, icon: Home },
-                  { id: 'register', label: `Daftar ${memberLabel} Baru`, icon: UserPlus },
-                  { id: 'editProfile', label: 'Ubah Foto & Profil Saya', icon: PencilLine },
-                  { id: 'info', label: 'Info & Pengumuman', icon: Megaphone },
-                  { id: 'saran', label: 'Kotak Saran Pengurus', icon: MessageSquare },
-                  { id: 'kerjasama', label: 'Kerjasama & Peluang Usaha', icon: Handshake },
-                  { id: 'pribadi', label: 'Pribadi Hub (Ibadah)', icon: BookOpen },
-                ] as const
+                  { id: 'landing' as const, label: 'Beranda & Tentang App', icon: Info },
+                  { id: 'home' as const, label: `Direktori ${groupLabel}`, icon: Home },
+                  { id: 'register' as const, label: `Daftar ${memberLabel} Baru`, icon: UserPlus },
+                  { id: 'editProfile' as const, label: 'Ubah Foto & Profil Saya', icon: PencilLine },
+                  { id: 'info' as const, label: 'Info & Pengumuman', icon: Megaphone },
+                  ...(data.config.mengenang_enabled
+                    ? [{ id: 'mengenang' as const, label: 'Mengenang / Wafat', icon: Heart }]
+                    : []),
+                  { id: 'saran' as const, label: 'Kotak Saran Pengurus', icon: MessageSquare },
+                  { id: 'kerjasama' as const, label: 'Kerjasama & Peluang Usaha', icon: Handshake },
+                  { id: 'pribadi' as const, label: 'Pribadi Hub (Ibadah)', icon: BookOpen },
+                ]
               ).map((item) => {
                 const Icon = item.icon;
                 const active = activeView === item.id;
@@ -705,6 +752,7 @@ export default function App() {
             config={data.config}
             alumni={data.alumni}
             onlineCount={data.onlineCount}
+            mengenangCount={data.mengenang.length}
             onNavigate={navigate}
             onOpenKerjasama={openKerjasama}
             onSelectAlumni={setSelectedAlumni}
@@ -1014,6 +1062,9 @@ export default function App() {
         )}
 
         {activeView === 'info' && <InfoView pengumuman={data.pengumuman} />}
+        {activeView === 'mengenang' && (
+          <MengenangView config={data.config} list={data.mengenang} onBack={goBack} />
+        )}
         {activeView === 'saran' && (
           <SaranView saranList={data.saran} onSubmit={handleSubmitSaran} onBack={goBack} />
         )}
@@ -1034,6 +1085,8 @@ export default function App() {
             onDeleteRow={handleDeleteRow}
             onActivateBanner={handleActivateBanner}
             onAddPengumuman={handleAddPengumuman}
+            onAddMengenang={handleAddMengenang}
+            onEditMengenang={handleEditMengenang}
             onSaveConfig={handleAdmin1SaveConfig}
           />
         )}
@@ -1057,7 +1110,11 @@ export default function App() {
         )}
 
         {/* GLOBAL FOOTER ON PUBLIC PAGES (ZERO TECHNICAL JARGON + KERJASAMA KOMUNITAS LAIN) */}
-        {(activeView === 'landing' || activeView === 'home' || activeView === 'info' || activeView === 'pribadi') && (
+        {(activeView === 'landing' ||
+          activeView === 'home' ||
+          activeView === 'info' ||
+          activeView === 'mengenang' ||
+          activeView === 'pribadi') && (
           <footer className="pt-8 mt-12 border-t border-stone-200 dark:border-zinc-800 space-y-5 text-xs text-stone-500 dark:text-zinc-400">
             {/* Ajak Kerjasama Komunitas Lain */}
             <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1109,6 +1166,15 @@ export default function App() {
                 >
                   Kerjasama Komunitas
                 </button>
+                {data.config.mengenang_enabled && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('mengenang')}
+                    className="cursor-pointer hover:text-stone-900 dark:hover:text-white transition-colors"
+                  >
+                    Mengenang
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => navigate('saran')}

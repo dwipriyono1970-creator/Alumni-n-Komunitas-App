@@ -4,6 +4,7 @@ export type AppView =
   | 'register'
   | 'editProfile'
   | 'info'
+  | 'mengenang'
   | 'saran'
   | 'kerjasama'
   | 'pribadi'
@@ -106,6 +107,28 @@ export interface KerjasamaRecord {
   status: KerjasamaStatus;
 }
 
+export interface MengenangRecord {
+  id: string;
+  nama: string;
+  keterangan: string;
+  tanggalWafat: string;
+  tempatMakam: string;
+  pesanDoa: string;
+  fotoUrl: string;
+  createdAt?: string;
+}
+
+export interface MengenangPayload {
+  nama: string;
+  keterangan: string;
+  tanggalWafat: string;
+  tempatMakam: string;
+  pesanDoa: string;
+  fotoUrl?: string;
+  fotoBase64?: string;
+  removeFoto?: boolean;
+}
+
 export interface AppConfig {
   app_mode: AppMode;
   app_title: string;
@@ -137,6 +160,10 @@ export interface AppConfig {
   market_connect_enabled: boolean;
   market_connect_title: string;
   market_connect_links: ExternalMarketLink[];
+  // Daftar Mengenang / Anggota Wafat (ON/OFF & CRUD oleh Pengurus / Admin 1)
+  mengenang_enabled: boolean;
+  mengenang_title: string;
+  mengenang_subtitle: string;
 }
 
 export interface AppStateData {
@@ -146,6 +173,7 @@ export interface AppStateData {
   pengumuman: PengumumanRecord[];
   saran: SaranRecord[];
   kerjasama: KerjasamaRecord[];
+  mengenang: MengenangRecord[];
   onlineCount: number;
   pendingCount: number;
 }

@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Globe,
   Handshake,
+  Heart,
   Loader2,
   Lock,
   LogOut,
@@ -26,6 +27,8 @@ import type {
   AppStateData,
   ExternalMarketLink,
   KerjasamaStatus,
+  MengenangPayload,
+  MengenangRecord,
 } from '../types';
 import { compressImageToWebP } from '../utils/imageCompress';
 import { ScrollableTabBar } from './ScrollableTabBar';
@@ -52,15 +55,23 @@ interface Admin1ViewProps {
   ) => Promise<void>;
   onUpdateKerjasamaStatus: (id: string, status: KerjasamaStatus) => Promise<void>;
   onDeleteRow: (
-    sheet: 'Data_Alumni' | 'Banner_Slider' | 'Pengumuman' | 'Kotak_Saran' | 'Kerjasama_Komunitas',
+    sheet:
+      | 'Data_Alumni'
+      | 'Banner_Slider'
+      | 'Pengumuman'
+      | 'Kotak_Saran'
+      | 'Kerjasama_Komunitas'
+      | 'Mengenang_Wafat',
     id: string
   ) => Promise<void>;
   onActivateBanner: (id: string, urutan: number) => Promise<void>;
   onAddPengumuman: (judul: string, kategori: string, isi: string) => Promise<void>;
+  onAddMengenang: (payload: MengenangPayload) => Promise<void>;
+  onEditMengenang: (id: string, payload: MengenangPayload) => Promise<void>;
   onSaveConfig: (cfg: Partial<AppConfig>) => Promise<void>;
 }
 
-type Admin1Tab = 'alumni' | 'banner' | 'konten' | 'pasar' | 'kerjasama';
+type Admin1Tab = 'alumni' | 'banner' | 'konten' | 'mengenang' | 'pasar' | 'kerjasama';
 
 function formatRupiah(n: number): string {
   return new Intl.NumberFormat('id-ID').format(n);
@@ -90,6 +101,8 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
   onDeleteRow,
   onActivateBanner,
   onAddPengumuman,
+  onAddMengenang,
+  onEditMengenang,
   onSaveConfig,
 }) => {
   const [pinInput, setPinInput] = useState('');
@@ -139,6 +152,40 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
   const [newLinkUrl, setNewLinkUrl] = useState('');
   const [newLinkDesk, setNewLinkDesk] = useState('');
   const [savingMarket, setSavingMarket] = useState(false);
+
+  // Mengenang / Anggota Wafat (ON/OFF + CRUD Admin 1)
+  const [mengenangTitle, setMengenangTitle] = useState(
+    data.config.mengenang_title || 'Mengenang · In Memoriam'
+  );
+  const [mengenangSubtitle, setMengenangSubtitle] = useState(
+    data.config.mengenang_subtitle ||
+      'Mendoakan dan mengenang kebaikan para sahabat, sesepuh, serta anggota keluarga besar yang telah mendahului kita.'
+  );
+  const [togglingMengenang, setTogglingMengenang] = useState(false);
+  const [savingMengenangCfg, setSavingMengenangCfg] = useState(false);
+
+  // Form tambah data Mengenang
+  const [newMngNama, setNewMngNama] = useState('');
+  const [newMngKet, setNewMngKet] = useState('');
+  const [newMngTgl, setNewMngTgl] = useState('');
+  const [newMngMakam, setNewMngMakam] = useState('');
+  const [newMngDoa, setNewMngDoa] = useState('');
+  const [newMngFotoPreview, setNewMngFotoPreview] = useState('');
+  const [newMngFotoBase64, setNewMngFotoBase64] = useState<string | undefined>(undefined);
+  const [addingMng, setAddingMng] = useState(false);
+
+  // Modal edit data Mengenang + konfirmasi hapus 2 langkah
+  const [editingMng, setEditingMng] = useState<MengenangRecord | null>(null);
+  const [editMngNama, setEditMngNama] = useState('');
+  const [editMngKet, setEditMngKet] = useState('');
+  const [editMngTgl, setEditMngTgl] = useState('');
+  const [editMngMakam, setEditMngMakam] = useState('');
+  const [editMngDoa, setEditMngDoa] = useState('');
+  const [editMngFotoPreview, setEditMngFotoPreview] = useState('');
+  const [editMngFotoBase64, setEditMngFotoBase64] = useState<string | undefined>(undefined);
+  const [editMngRemoveFoto, setEditMngRemoveFoto] = useState(false);
+  const [savingEditMng, setSavingEditMng] = useState(false);
+  const [confirmDeleteMngId, setConfirmDeleteMngId] = useState<string | null>(null);
 
   const isKomunitas = data.config.app_mode === 'komunitas';
   const memberLabel = isKomunitas ? 'Anggota' : 'Alumni';
@@ -337,6 +384,110 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
     }
   };
 
+  const handleToggleMengenang = async () => {
+    setTogglingMengenang(true);
+    try {
+      await onSaveConfig({
+        mengenang_enabled: !data.config.mengenang_enabled,
+      });
+    } finally {
+      setTogglingMengenang(false);
+    }
+  };
+
+  const handleSaveMengenangHeader = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingMengenangCfg(true);
+    try {
+      await onSaveConfig({
+        mengenang_title: mengenangTitle.trim() || 'Mengenang · In Memoriam',
+        mengenang_subtitle: mengenangSubtitle.trim(),
+      });
+    } finally {
+      setSavingMengenangCfg(false);
+    }
+  };
+
+  const handleNewMngFotoChange = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const res = await compressImageToWebP(file, 600, 0.84);
+      setNewMngFotoPreview(res.dataUrl);
+      setNewMngFotoBase64(res.dataUrl);
+    } catch {
+      // ignore invalid image
+    }
+  };
+
+  const handleAddMengenangSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMngNama.trim()) return;
+    setAddingMng(true);
+    try {
+      await onAddMengenang({
+        nama: newMngNama,
+        keterangan: newMngKet,
+        tanggalWafat: newMngTgl,
+        tempatMakam: newMngMakam,
+        pesanDoa: newMngDoa,
+        fotoBase64: newMngFotoBase64,
+      });
+      setNewMngNama('');
+      setNewMngKet('');
+      setNewMngTgl('');
+      setNewMngMakam('');
+      setNewMngDoa('');
+      setNewMngFotoPreview('');
+      setNewMngFotoBase64(undefined);
+    } finally {
+      setAddingMng(false);
+    }
+  };
+
+  const openEditMengenangModal = (item: MengenangRecord) => {
+    setEditingMng(item);
+    setEditMngNama(item.nama);
+    setEditMngKet(item.keterangan);
+    setEditMngTgl(item.tanggalWafat);
+    setEditMngMakam(item.tempatMakam);
+    setEditMngDoa(item.pesanDoa);
+    setEditMngFotoPreview(item.fotoUrl || '');
+    setEditMngFotoBase64(undefined);
+    setEditMngRemoveFoto(false);
+  };
+
+  const handleEditMngFotoChange = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const res = await compressImageToWebP(file, 600, 0.84);
+      setEditMngFotoPreview(res.dataUrl);
+      setEditMngFotoBase64(res.dataUrl);
+      setEditMngRemoveFoto(false);
+    } catch {
+      // ignore invalid image
+    }
+  };
+
+  const handleSaveEditMengenang = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMng || !editMngNama.trim()) return;
+    setSavingEditMng(true);
+    try {
+      await onEditMengenang(editingMng.id, {
+        nama: editMngNama,
+        keterangan: editMngKet,
+        tanggalWafat: editMngTgl,
+        tempatMakam: editMngMakam,
+        pesanDoa: editMngDoa,
+        fotoBase64: editMngFotoBase64,
+        removeFoto: editMngRemoveFoto,
+      });
+      setEditingMng(null);
+    } finally {
+      setSavingEditMng(false);
+    }
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -415,6 +566,11 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
             id: 'konten',
             label: 'Pengumuman & Saran',
             icon: <MessageSquare className="w-3.5 h-3.5" />,
+          },
+          {
+            id: 'mengenang',
+            label: `Mengenang (${data.mengenang.length})`,
+            icon: <Heart className="w-3.5 h-3.5" />,
           },
           {
             id: 'pasar',
@@ -831,6 +987,330 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
         </div>
       )}
 
+      {tab === 'mengenang' && (
+        <div className="space-y-5">
+          {/* KARTU 1: SAKLAR ON/OFF & JUDUL HALAMAN MENGENANG */}
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100 dark:border-zinc-800">
+              <div className="space-y-1">
+                <h2 className="text-sm font-bold text-stone-900 dark:text-white flex items-center gap-2">
+                  <Heart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <span>Fitur Daftar Mengenang (Anggota / Warga Wafat)</span>
+                </h2>
+                <p className="text-xs text-stone-500 dark:text-zinc-400 leading-relaxed">
+                  Aktifkan (ON) agar menu &amp; halaman Mengenang tampil di aplikasi untuk mendoakan anggota alumni, warga, atau jamaah yang telah wafat. Matikan (OFF) jika komunitas belum memerlukannya.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={togglingMengenang}
+                onClick={handleToggleMengenang}
+                className={`cursor-pointer shrink-0 min-h-[44px] px-4 rounded-xl text-xs font-bold border inline-flex items-center justify-center gap-2 transition-colors ${
+                  data.config.mengenang_enabled
+                    ? 'bg-teal-800 border-teal-800 text-white hover:bg-teal-900'
+                    : 'bg-stone-100 dark:bg-zinc-800 border-stone-300 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-200 dark:hover:bg-zinc-700'
+                }`}
+              >
+                {togglingMengenang && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {data.config.mengenang_enabled
+                    ? 'Status: ON (Tampil di App)'
+                    : 'Status: OFF (Disembunyikan)'}
+                </span>
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveMengenangHeader} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                    Judul Halaman Mengenang
+                  </label>
+                  <input
+                    type="text"
+                    value={mengenangTitle}
+                    onChange={(e) => setMengenangTitle(e.target.value)}
+                    placeholder="Mengenang · In Memoriam"
+                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                    Kalimat Pengantar / Doa Pembuka
+                  </label>
+                  <input
+                    type="text"
+                    value={mengenangSubtitle}
+                    onChange={(e) => setMengenangSubtitle(e.target.value)}
+                    placeholder="Mendoakan dan mengenang kebaikan para sahabat..."
+                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={savingMengenangCfg}
+                className="cursor-pointer min-h-[40px] px-4 rounded-xl bg-stone-900 dark:bg-zinc-700 hover:bg-stone-800 text-white text-xs font-semibold inline-flex items-center gap-2"
+              >
+                {savingMengenangCfg ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>Simpan Judul &amp; Pengantar</span>
+              </button>
+            </form>
+          </div>
+
+          {/* KARTU 2: FORM TAMBAH DATA ANGGOTA WAFAT (CREATE) */}
+          <form
+            onSubmit={handleAddMengenangSubmit}
+            className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 space-y-4"
+          >
+            <div>
+              <h2 className="text-sm font-bold text-stone-900 dark:text-white">
+                Tambah Data Mengenang Baru
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">
+                Hanya pengurus (Admin 1) yang dapat menginput, mengubah, dan menghapus daftar mengenang.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <div className="w-14 h-16 rounded-xl overflow-hidden bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 shrink-0 flex items-center justify-center">
+                {newMngFotoPreview ? (
+                  <img
+                    src={newMngFotoPreview}
+                    alt="Preview"
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Heart className="w-5 h-5 text-stone-400" />
+                )}
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold">
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Pilih Foto (Opsional)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => handleNewMngFotoChange(e.target.files?.[0] || null)}
+                    />
+                  </label>
+                  {newMngFotoPreview && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewMngFotoPreview('');
+                        setNewMngFotoBase64(undefined);
+                      }}
+                      className="cursor-pointer min-h-[38px] px-3 rounded-xl border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-600 dark:text-zinc-300"
+                    >
+                      Hapus Foto
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-stone-500 dark:text-zinc-400">
+                  Foto opsional — otomatis dikompres agar ringan dimuat.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Nama Lengkap *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newMngNama}
+                  onChange={(e) => setNewMngNama(e.target.value)}
+                  placeholder="Contoh: Alm. H. Ahmad Fauzi"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Angkatan / Kelas / RT-RW / Majelis
+                </label>
+                <input
+                  type="text"
+                  value={newMngKet}
+                  onChange={(e) => setNewMngKet(e.target.value)}
+                  placeholder="Contoh: Kelas 3-A1-2 / Warga RT 04 RW 02"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Tanggal / Tahun Wafat
+                </label>
+                <input
+                  type="text"
+                  value={newMngTgl}
+                  onChange={(e) => setNewMngTgl(e.target.value)}
+                  placeholder="Contoh: 14 Maret 2025"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Lokasi Pemakaman (Opsional)
+                </label>
+                <input
+                  type="text"
+                  value={newMngMakam}
+                  onChange={(e) => setNewMngMakam(e.target.value)}
+                  placeholder="Contoh: TPU Tanah Kusir, Jakarta Selatan"
+                  className="w-full min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                Kenangan Singkat / Doa (Opsional)
+              </label>
+              <textarea
+                rows={3}
+                value={newMngDoa}
+                onChange={(e) => setNewMngDoa(e.target.value)}
+                placeholder="Tulis kenangan baik atau doa untuk almarhum/almarhumah..."
+                className="w-full p-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="submit"
+                disabled={addingMng || !newMngNama.trim()}
+                className="cursor-pointer min-h-[44px] px-5 rounded-xl bg-teal-800 hover:bg-teal-900 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-2"
+              >
+                {addingMng ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                <span>Simpan ke Daftar Mengenang</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="cursor-pointer min-h-[44px] px-5 rounded-xl border border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 text-xs font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Kembali</span>
+              </button>
+            </div>
+          </form>
+
+          {/* KARTU 3: DAFTAR DATA MENGENANG (READ + EDIT + DELETE) */}
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 space-y-3">
+            <h2 className="text-sm font-bold text-stone-900 dark:text-white">
+              Daftar Anggota / Warga yang Dikenang ({data.mengenang.length})
+            </h2>
+            {data.mengenang.length === 0 ? (
+              <p className="text-xs text-stone-500 dark:text-zinc-400 py-3">
+                Belum ada data mengenang. Tambahkan melalui formulir di atas.
+              </p>
+            ) : (
+              <div className="divide-y divide-stone-100 dark:divide-zinc-800">
+                {data.mengenang.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-3 min-w-0">
+                      <div className="w-11 h-12 rounded-lg overflow-hidden bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 shrink-0 flex items-center justify-center">
+                        {item.fotoUrl ? (
+                          <img
+                            src={item.fotoUrl}
+                            alt={item.nama}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        ) : (
+                          <Heart className="w-4 h-4 text-stone-400" />
+                        )}
+                      </div>
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-bold text-stone-900 dark:text-white truncate">
+                          {item.nama}
+                        </p>
+                        <p className="text-xs text-stone-500 dark:text-zinc-400">
+                          {[item.keterangan, item.tanggalWafat ? `Wafat: ${item.tanggalWafat}` : '']
+                            .filter(Boolean)
+                            .join(' · ') || 'Data mengenang'}
+                        </p>
+                        {item.tempatMakam && (
+                          <p className="text-xs text-stone-500 dark:text-zinc-400">
+                            Makam: {item.tempatMakam}
+                          </p>
+                        )}
+                        {item.pesanDoa && (
+                          <p className="text-xs text-stone-600 dark:text-zinc-300 line-clamp-2 pt-0.5">
+                            &ldquo;{item.pesanDoa}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => openEditMengenangModal(item)}
+                        className="cursor-pointer inline-flex items-center gap-1 min-h-[38px] px-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/70 text-xs font-semibold"
+                      >
+                        <PencilLine className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+
+                      {confirmDeleteMngId === item.id ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={busyId === item.id}
+                            onClick={async () => {
+                              setBusyId(item.id);
+                              try {
+                                await onDeleteRow('Mengenang_Wafat', item.id);
+                                setConfirmDeleteMngId(null);
+                              } finally {
+                                setBusyId(null);
+                              }
+                            }}
+                            className="cursor-pointer min-h-[38px] px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                          >
+                            {busyId === item.id ? '...' : 'Yakin Hapus'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteMngId(null)}
+                            className="cursor-pointer min-h-[38px] px-2.5 rounded-lg border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-600 dark:text-zinc-300"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteMngId(item.id)}
+                          className="cursor-pointer inline-flex items-center gap-1 min-h-[38px] px-3 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {tab === 'pasar' && (
         <form
           onSubmit={handleSaveMarketSettings}
@@ -1205,6 +1685,154 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
               <button
                 type="button"
                 onClick={() => setEditingAlumni(null)}
+                className="cursor-pointer w-full min-h-[42px] rounded-xl border border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 text-xs font-semibold inline-flex items-center justify-center gap-2"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Kembali</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Edit Data Mengenang oleh Admin 1 */}
+      {editingMng && (
+        <div
+          className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setEditingMng(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={handleSaveEditMengenang}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-stone-900 dark:text-white">
+                Edit Data Mengenang
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingMng(null)}
+                className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <div className="w-14 h-16 rounded-xl overflow-hidden bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 shrink-0 flex items-center justify-center">
+                {editMngFotoPreview && !editMngRemoveFoto ? (
+                  <img
+                    src={editMngFotoPreview}
+                    alt={editMngNama}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <Heart className="w-5 h-5 text-stone-400" />
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Ganti Foto</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleEditMngFotoChange(e.target.files?.[0] || null)}
+                  />
+                </label>
+                {editMngFotoPreview && !editMngRemoveFoto && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditMngRemoveFoto(true);
+                      setEditMngFotoBase64(undefined);
+                    }}
+                    className="cursor-pointer min-h-[38px] px-3 rounded-xl border border-stone-200 dark:border-zinc-700 text-xs font-semibold text-stone-600 dark:text-zinc-300"
+                  >
+                    Hapus Foto
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Nama Lengkap *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editMngNama}
+                  onChange={(e) => setEditMngNama(e.target.value)}
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Angkatan / Kelas / RT-RW / Majelis
+                </label>
+                <input
+                  type="text"
+                  value={editMngKet}
+                  onChange={(e) => setEditMngKet(e.target.value)}
+                  className="w-full min-h-[42px] px-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                    Tanggal / Tahun Wafat
+                  </label>
+                  <input
+                    type="text"
+                    value={editMngTgl}
+                    onChange={(e) => setEditMngTgl(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                    Lokasi Pemakaman
+                  </label>
+                  <input
+                    type="text"
+                    value={editMngMakam}
+                    onChange={(e) => setEditMngMakam(e.target.value)}
+                    className="w-full min-h-[42px] px-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 dark:text-zinc-400 mb-1">
+                  Kenangan Singkat / Doa
+                </label>
+                <textarea
+                  rows={3}
+                  value={editMngDoa}
+                  onChange={(e) => setEditMngDoa(e.target.value)}
+                  className="w-full p-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2">
+              <button
+                type="submit"
+                disabled={savingEditMng}
+                className="cursor-pointer w-full min-h-[44px] rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold inline-flex items-center justify-center gap-2"
+              >
+                {savingEditMng ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Simpan Perubahan</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingMng(null)}
                 className="cursor-pointer w-full min-h-[42px] rounded-xl border border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 text-xs font-semibold inline-flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-4 h-4" />
