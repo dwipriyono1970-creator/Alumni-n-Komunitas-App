@@ -42,7 +42,6 @@ import { PribadiHubView } from './components/PribadiHubView';
 import { RegisterAlumniView } from './components/RegisterAlumniView';
 import { SplashIntro } from './components/SplashIntro';
 import {
-  INITIAL_APP_DATA,
   KELAS_1_LIST,
   KELAS_2_LIST,
   KELAS_3_LIST,
@@ -58,6 +57,8 @@ import {
   adminUpdateAlumniStatusApi,
   adminUpdateKerjasamaStatusApi,
   fetchAllData,
+  getGasApiUrl,
+  getInitialAppState,
   resetLocalDemoState,
   submitAlumniRegistrationApi,
   submitBannerRequestApi,
@@ -102,8 +103,11 @@ function clearSharedQueryParam(): void {
 }
 
 export default function App() {
-  const [data, setData] = useState<AppStateData>(INITIAL_APP_DATA);
-  const [backendMode, setBackendMode] = useState<'gas' | 'local'>('local');
+  const [data, setData] = useState<AppStateData>(() => getInitialAppState());
+  const [backendMode, setBackendMode] = useState<'gas' | 'local'>(() =>
+    getGasApiUrl() ? 'gas' : 'local'
+  );
+  const [liveLoadError, setLiveLoadError] = useState(false);
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
   const [pendingSharedId, setPendingSharedId] = useState<string>(() => getInitialSharedMemberId());
   const [openedFromShare, setOpenedFromShare] = useState(false);
@@ -150,12 +154,19 @@ export default function App() {
   }, [darkMode]);
 
   const loadData = useCallback(async () => {
+    const hasGas = Boolean(getGasApiUrl());
     try {
       const res = await fetchAllData();
       setData(res.data);
       setBackendMode(res.mode);
+      setLiveLoadError(false);
     } catch {
-      setBackendMode('local');
+      if (hasGas) {
+        setBackendMode('gas');
+        setLiveLoadError(true);
+      } else {
+        setBackendMode('local');
+      }
     } finally {
       setInitialDataLoaded(true);
     }
@@ -192,7 +203,7 @@ export default function App() {
   }, [pendingSharedId, initialDataLoaded, data.alumni]);
 
   useEffect(() => {
-    if (backendMode !== 'gas') return;
+    if (!getGasApiUrl() && backendMode !== 'gas') return;
     const id = window.setInterval(() => {
       loadData();
     }, 90000);
@@ -747,6 +758,28 @@ export default function App() {
 
       {/* MAIN CONTENT */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-24 lg:pb-12">
+        {liveLoadError && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+          >
+            <p className="font-medium">
+              Koneksi ke server data sedang lambat atau terputus. Data terbaru belum dapat dimuat.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveLoadError(false);
+                loadData();
+              }}
+              className="cursor-pointer inline-flex items-center gap-1.5 min-h-[36px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Coba Lagi</span>
+            </button>
+          </div>
+        )}
+
         {activeView === 'landing' && (
           <LandingAndAboutView
             config={data.config}

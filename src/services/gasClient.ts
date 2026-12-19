@@ -20,6 +20,7 @@ import type {
 } from '../types';
 
 const STORAGE_KEY = 'alumni_connect_state_v4';
+const LIVE_CACHE_PREFIX = 'alumni_connect_live_cache_v1:';
 const GAS_URL_KEY = 'alumni_connect_gas_url';
 const SESSION_KEY = 'alumni_connect_session_id';
 
@@ -39,7 +40,7 @@ export function getOrCreateSessionId(): string {
 export function getGasApiUrl(): string {
   try {
     const saved = localStorage.getItem(GAS_URL_KEY);
-    if (saved !== null) return saved.trim();
+    if (saved && saved.trim()) return saved.trim();
   } catch {
     // ignore
   }
@@ -49,10 +50,83 @@ export function getGasApiUrl(): string {
 
 export function setGasApiUrl(url: string): void {
   try {
-    localStorage.setItem(GAS_URL_KEY, url.trim());
+    const cleaned = url.trim();
+    if (cleaned) {
+      localStorage.setItem(GAS_URL_KEY, cleaned);
+    } else {
+      localStorage.removeItem(GAS_URL_KEY);
+    }
   } catch {
     // ignore
   }
+}
+
+function getLiveCacheKey(gasUrl: string): string {
+  return `${LIVE_CACHE_PREFIX}${gasUrl}`;
+}
+
+export function loadLiveCache(gasUrl: string): AppStateData | null {
+  try {
+    const raw = localStorage.getItem(getLiveCacheKey(gasUrl));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AppStateData;
+    if (parsed && parsed.config && Array.isArray(parsed.alumni)) {
+      return {
+        ...parsed,
+        config: { ...getEmptyLiveState().config, ...parsed.config },
+        kerjasama: Array.isArray(parsed.kerjasama) ? parsed.kerjasama : [],
+        mengenang: Array.isArray(parsed.mengenang) ? parsed.mengenang : [],
+      };
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return null;
+}
+
+export function saveLiveCache(gasUrl: string, state: AppStateData): void {
+  try {
+    localStorage.setItem(getLiveCacheKey(gasUrl), JSON.stringify(state));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function getEmptyLiveState(): AppStateData {
+  const envTitle =
+    typeof import.meta.env.VITE_APP_NAME === 'string' && import.meta.env.VITE_APP_NAME.trim()
+      ? import.meta.env.VITE_APP_NAME.trim()
+      : 'ALUMNI n KOMUNITAS App';
+  return {
+    onlineCount: 1,
+    pendingCount: 0,
+    config: {
+      ...INITIAL_APP_DATA.config,
+      app_title: envTitle,
+      marquee_text: `${envTitle} · Menyambung Silaturahmi & Sinergi Usaha Anggota`,
+      about_community_title: envTitle,
+      about_community_story: 'Memuat informasi komunitas...',
+      about_community_region: '',
+      footer_copyright: `© ${new Date().getFullYear()} ${envTitle}`,
+      market_connect_enabled: false,
+      market_connect_links: [],
+      mengenang_enabled: true,
+    },
+    alumni: [],
+    banners: [],
+    pengumuman: [],
+    saran: [],
+    kerjasama: [],
+    mengenang: [],
+  };
+}
+
+export function getInitialAppState(): AppStateData {
+  const gasUrl = getGasApiUrl();
+  if (!gasUrl) {
+    return loadLocalState();
+  }
+  return loadLiveCache(gasUrl) || getEmptyLiveState();
 }
 
 export function loadLocalState(): AppStateData {
@@ -317,22 +391,41 @@ export async function fetchAllData(): Promise<{ data: AppStateData; mode: 'gas' 
   }
 
   const sessionId = getOrCreateSessionId();
-  const res = await fetch(`${gasUrl}?action=getAllData&sessionId=${encodeURIComponent(sessionId)}`);
-  const json = await res.json();
-  if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data.');
+  let lastError: unknown = null;
 
-  const state: AppStateData = {
-    config: mergeConfig(json.config, INITIAL_APP_DATA.config),
-    alumni: Array.isArray(json.alumni) ? json.alumni.map(mapGasAlumni) : [],
-    banners: Array.isArray(json.banners) ? json.banners.map(mapGasBanner) : [],
-    pengumuman: Array.isArray(json.pengumuman) ? json.pengumuman.map(mapGasPengumuman) : [],
-    saran: Array.isArray(json.saran) ? json.saran.map(mapGasSaran) : [],
-    kerjasama: [],
-    mengenang: Array.isArray(json.mengenang) ? json.mengenang.map(mapGasMengenang) : [],
-    onlineCount: Number(json.stats?.onlineCount || 1),
-    pendingCount: Number(json.stats?.pendingCount || 0),
-  };
-  return { data: state, mode: 'gas' };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const cacheBuster = Date.now();
+      const res = await fetch(
+        `${gasUrl}?action=getAllData&sessionId=${encodeURIComponent(sessionId)}&_t=${cacheBuster}`,
+        { cache: 'no-store' }
+      );
+      const json = await res.json();
+      if (json.status !== 'success') throw new Error(json.message || 'Gagal memuat data.');
+
+      const emptyBase = getEmptyLiveState().config;
+      const state: AppStateData = {
+        config: mergeConfig(json.config, emptyBase),
+        alumni: Array.isArray(json.alumni) ? json.alumni.map(mapGasAlumni) : [],
+        banners: Array.isArray(json.banners) ? json.banners.map(mapGasBanner) : [],
+        pengumuman: Array.isArray(json.pengumuman) ? json.pengumuman.map(mapGasPengumuman) : [],
+        saran: Array.isArray(json.saran) ? json.saran.map(mapGasSaran) : [],
+        kerjasama: [],
+        mengenang: Array.isArray(json.mengenang) ? json.mengenang.map(mapGasMengenang) : [],
+        onlineCount: Number(json.stats?.onlineCount || 1),
+        pendingCount: Number(json.stats?.pendingCount || 0),
+      };
+      saveLiveCache(gasUrl, state);
+      return { data: state, mode: 'gas' };
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error('Gagal terhubung ke server data.');
 }
 
 function normalizeEtalaseLocal(items: RegisterAlumniPayload['etalaseItems']): EtalaseItem[] {
