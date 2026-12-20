@@ -803,15 +803,15 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                   type="text"
                   value={myRefCode}
                   onChange={(e) => handleMyRefChange(e.target.value)}
-                  placeholder="Contoh: BUDI89 atau NAMAANDA"
+                  placeholder="BUDI89 / NAMA ANDA"
                   aria-label="Kode referral pribadi Anda"
-                  className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 text-sm font-mono uppercase text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 text-xs sm:text-sm font-mono uppercase text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
                 <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={handleShareReferral}
-                    className="cursor-pointer min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="cursor-pointer min-h-[44px] px-3 sm:px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Bagikan</span>
@@ -819,7 +819,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                   <button
                     type="button"
                     onClick={handleCopyReferralLink}
-                    className="cursor-pointer min-h-[44px] px-4 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="cursor-pointer min-h-[44px] px-3 sm:px-4 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
                   >
                     {refFeedback ? (
                       <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
