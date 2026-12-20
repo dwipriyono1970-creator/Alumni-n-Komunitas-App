@@ -329,8 +329,8 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
                 e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32)
               )
             }
-            placeholder="Contoh: BUDI89 — kosongkan jika tidak ada"
-            className="w-full min-h-[44px] px-3.5 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-950 text-sm font-mono uppercase text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+            placeholder="BUDI89 / KODE TEMAN"
+            className="w-full min-h-[44px] px-3.5 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-950 text-xs sm:text-sm font-mono uppercase text-stone-900 dark:text-white placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-teal-700"
           />
           <p className="text-[11px] text-stone-500 dark:text-zinc-400">
             Isi kode/nama teman yang merekomendasikan aplikasi ini kepada Anda (jika ada).
