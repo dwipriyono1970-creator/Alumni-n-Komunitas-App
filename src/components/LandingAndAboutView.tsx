@@ -16,7 +16,6 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
-  Pointer,
   Shield,
   Store,
   UserPlus,
@@ -55,7 +54,6 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
   mengenangCount,
   onNavigate,
   onOpenKerjasama,
-  onSelectAlumni,
   onOpenBannerModal,
 }) => {
   const [showContract, setShowContract] = useState(false);
@@ -66,7 +64,6 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
 
   const approved = alumni.filter((a) => a.status === 'APPROVED');
   const umkmCount = approved.filter((a) => Boolean(a.namaUsaha)).length;
-  const featured = approved.filter((a) => Boolean(a.fotoUrl)).slice(0, 4);
 
   const benefitItems = (config.partner_offer_benefits || '')
     .split('\n')
@@ -92,7 +89,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-3">
             <p className="text-xs font-semibold tracking-wide text-teal-800 dark:text-teal-400">
-              {config.app_title} · {isKomunitas ? 'Mode Komunitas' : 'Mode Alumni Sekolah'}
+              {config.app_title}
             </p>
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 dark:text-white leading-[1.12]">
               {isKomunitas
@@ -157,44 +154,126 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
           </div>
         </div>
 
-        {/* Visual Editorial Collage of Real Member Portraits */}
+        {/* Clean Landing Overview Card — Member cards stay exclusively in Direktori */}
         <div className="lg:col-span-6">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            {featured.map((person, idx) => (
-              <button
-                key={person.id}
-                type="button"
-                onClick={() => onSelectAlumni(person)}
-                className={`group cursor-pointer relative overflow-hidden rounded-2xl border-2 border-stone-200/80 dark:border-zinc-800 hover:border-amber-400 dark:hover:border-amber-400 hover:ring-2 hover:ring-amber-400/80 hover:shadow-[0_0_24px_rgba(245,158,11,0.34)] bg-stone-200 dark:bg-zinc-900 text-left transition-all duration-200 ${
-                  idx % 2 === 1 ? 'sm:translate-y-5' : ''
-                } aspect-[9/16] max-h-[300px] sm:max-h-[340px] w-full`}
-              >
+          <div className="rounded-3xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-xs space-y-6">
+            <div className="flex items-center gap-4 pb-5 border-b border-stone-100 dark:border-zinc-800">
+              {config.intro_logo ? (
                 <img
-                  src={person.fotoUrl}
-                  alt={person.nama}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  src={config.intro_logo}
+                  alt={config.app_title}
+                  className={`w-14 h-14 object-cover border border-stone-200 dark:border-zinc-700 shrink-0 ${
+                    config.intro_logo_shape === 'circle' ? 'rounded-full' : 'rounded-2xl'
+                  }`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/20 to-transparent" />
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 w-8 h-8 rounded-full bg-amber-400 text-stone-950 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-                >
-                  <Pointer className="w-4 h-4" />
-                </span>
-                <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
-                  <p className="text-[11px] text-amber-200 font-medium tabular-nums line-clamp-1">
-                    {isKomunitas
-                      ? `${person.kategoriProfesi} · ${person.kotaKab}`
-                      : `${person.kelas3 || person.kategoriProfesi} · ${person.kotaKab}`}
-                  </p>
-                  <p className="text-sm font-bold leading-snug line-clamp-1 mt-0.5">
-                    {person.nama}
-                  </p>
-                  <p className="text-xs text-zinc-200/85 line-clamp-1">{person.profesi}</p>
+              ) : (
+                <div className="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-7 h-7" />
                 </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400">
+                  Portal Resmi
+                </p>
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-stone-900 dark:text-white truncate">
+                  {config.about_community_title || config.app_title}
+                </h2>
+                {config.about_community_region && (
+                  <p className="text-xs text-stone-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5 truncate">
+                    <MapPin className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{config.about_community_region}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                className="cursor-pointer w-full text-left p-3.5 rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-800/40 hover:border-teal-600/50 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 flex items-center justify-between gap-3 transition-colors group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
+                    <Users className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-stone-900 dark:text-white">
+                      Direktori {groupLabel}
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
+                      {isKomunitas
+                        ? 'Daftar anggota lengkap berdasarkan profesi & kota'
+                        : 'Daftar alumni lengkap beserta filter Kelas 1–3'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-teal-700 dark:group-hover:text-teal-400 shrink-0 transition-colors" />
               </button>
-            ))}
+
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                className="cursor-pointer w-full text-left p-3.5 rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-800/40 hover:border-teal-600/50 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 flex items-center justify-between gap-3 transition-colors group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <Store className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-stone-900 dark:text-white">
+                      Etalase Usaha &amp; Banner Promo
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
+                      Dukung usaha sesama anggota &amp; pasang banner promosi
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-teal-700 dark:group-hover:text-teal-400 shrink-0 transition-colors" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('info')}
+                className="cursor-pointer w-full text-left p-3.5 rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-800/40 hover:border-teal-600/50 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 flex items-center justify-between gap-3 transition-colors group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-400 flex items-center justify-center shrink-0">
+                    <Megaphone className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-stone-900 dark:text-white">
+                      Pengumuman &amp; Kegiatan
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
+                      Kabar resmi, agenda silaturahmi &amp; info pengurus
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-teal-700 dark:group-hover:text-teal-400 shrink-0 transition-colors" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('pribadi')}
+                className="cursor-pointer w-full text-left p-3.5 rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-800/40 hover:border-teal-600/50 hover:bg-teal-50/40 dark:hover:bg-teal-950/30 flex items-center justify-between gap-3 transition-colors group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-stone-900 dark:text-white">
+                      Pribadi Hub (Ibadah)
+                    </p>
+                    <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
+                      Ruang tenang pengingat &amp; panduan ibadah harian
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="w-4 h-4 text-stone-400 group-hover:text-teal-700 dark:group-hover:text-teal-400 shrink-0 transition-colors" />
+              </button>
+            </div>
           </div>
         </div>
       </section>
