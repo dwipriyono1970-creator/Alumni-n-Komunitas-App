@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   CheckCircle2,
@@ -105,6 +105,24 @@ function clearSharedQueryParam(): void {
   }
 }
 
+const VALID_APP_VIEWS: readonly AppView[] = [
+  'landing',
+  'home',
+  'register',
+  'editProfile',
+  'info',
+  'mengenang',
+  'saran',
+  'kerjasama',
+  'pribadi',
+  'admin1',
+  'admin2',
+];
+
+function isValidAppView(value: unknown): value is AppView {
+  return typeof value === 'string' && VALID_APP_VIEWS.includes(value as AppView);
+}
+
 export default function App() {
   const [data, setData] = useState<AppStateData>(() => getInitialAppState());
   const [backendMode, setBackendMode] = useState<'gas' | 'local'>(() =>
@@ -118,6 +136,7 @@ export default function App() {
     getInitialSharedMemberId() ? 'home' : 'landing'
   );
   const [previousView, setPreviousView] = useState<AppView>('home');
+  const historyDepthRef = useRef(0);
   const [directoryLayout, setDirectoryLayout] = useState<DirectoryLayout>('grid3');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [splashVisible, setSplashVisible] = useState<boolean>(() => !getInitialSharedMemberId());
@@ -256,6 +275,40 @@ export default function App() {
     setOnlyUmkm(false);
   };
 
+  useEffect(() => {
+    try {
+      const initialView: AppView = getInitialSharedMemberId() ? 'home' : 'landing';
+      window.history.replaceState(
+        { ...(window.history.state || {}), appView: initialView },
+        '',
+        window.location.href
+      );
+    } catch {
+      // ignore
+    }
+
+    const onPopState = (event: PopStateEvent) => {
+      if (historyDepthRef.current > 0) {
+        historyDepthRef.current -= 1;
+      }
+      setDrawerOpen(false);
+      setBannerModalOpen(false);
+      setSelectedAlumni(null);
+      setOpenedFromShare(false);
+
+      const nextView = event.state?.appView;
+      if (isValidAppView(nextView)) {
+        setActiveView(nextView);
+      } else {
+        setActiveView('landing');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const navigate = (view: AppView) => {
     if (view !== activeView) {
       if (
@@ -266,6 +319,12 @@ export default function App() {
         activeView === 'pribadi'
       ) {
         setPreviousView(activeView);
+      }
+      try {
+        window.history.pushState({ appView: view }, '', window.location.href);
+        historyDepthRef.current += 1;
+      } catch {
+        // ignore
       }
       setActiveView(view);
     }
@@ -279,8 +338,17 @@ export default function App() {
   };
 
   const goBack = () => {
+    if (historyDepthRef.current > 0) {
+      window.history.back();
+      return;
+    }
     const target: AppView =
-      previousView && previousView !== activeView ? previousView : 'home';
+      previousView && previousView !== activeView ? previousView : 'landing';
+    try {
+      window.history.replaceState({ appView: target }, '', window.location.href);
+    } catch {
+      // ignore
+    }
     setActiveView(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
