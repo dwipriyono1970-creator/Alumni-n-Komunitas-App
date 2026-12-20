@@ -3,6 +3,7 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-arabic: "Amiri", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -16,6 +17,14 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+}
+
+.font-outfit {
+  font-family: var(--font-outfit);
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -64,12 +73,42 @@
   animation: slow-blink 2.8s ease-in-out infinite;
 }
 
+@keyframes eqBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: eqBar 0.7s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+.eq-bar-2 {
+  animation: eqBar 0.55s ease-in-out 0.15s infinite;
+  transform-origin: bottom;
+}
+
+.eq-bar-3 {
+  animation: eqBar 0.8s ease-in-out 0.25s infinite;
+  transform-origin: bottom;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-alumni-marquee {
     animation: none;
   }
   .animate-slow-blink {
     animation: none;
+  }
+  .eq-bar-1,
+  .eq-bar-2,
+  .eq-bar-3 {
+    animation: none;
+    transform: scaleY(0.7);
   }
 }
 

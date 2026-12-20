@@ -1,19 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   BookOpen,
   Calendar,
   Clock,
   Compass,
   Loader2,
-  Pause,
   Play,
   Search,
-  SkipBack,
-  SkipForward,
-  Volume2,
 } from 'lucide-react';
-import { SURAH_LIST_114, calculateQiblaBearing } from '../data/masterData';
+import { calculateQiblaBearing } from '../data/masterData';
+import { POPULAR_SURAH_NUMBERS, SURAHS_LIST } from '../data/surahs';
+import { QuranModal } from './QuranModal';
 import {
   INDONESIAN_CITIES,
   calculateKemenagPrayerTimes,
@@ -23,44 +20,6 @@ import {
 } from '../utils/prayerTimes';
 
 type PribadiTab = 'shalat' | 'kiblat' | 'quran';
-
-interface AyatItem {
-  nomorAyat: number;
-  teksArab: string;
-  teksLatin: string;
-  teksIndonesia: string;
-  audioUrl: string;
-}
-
-interface SurahDetail {
-  nomor: number;
-  namaLatin: string;
-  namaArab: string;
-  arti: string;
-  jumlahAyat: number;
-  tempatTurun: string;
-  fullAudioUrl: string;
-  ayat: AyatItem[];
-}
-
-// Fallback offline untuk surah populer agar selalu tampil walau jaringan lambat/offline
-const OFFLINE_SURAH_FALLBACK: Record<number, AyatItem[]> = {
-  1: [
-    { nomorAyat: 1, teksArab: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', teksLatin: 'Bismillāhir-raḥmānir-raḥīm(i).', teksIndonesia: 'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3' },
-    { nomorAyat: 2, teksArab: 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ', teksLatin: 'Al-ḥamdu lillāhi rabbil-‘ālamīn(a).', teksIndonesia: 'Segala puji bagi Allah, Tuhan semesta alam.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/2.mp3' },
-    { nomorAyat: 3, teksArab: 'الرَّحْمَٰنِ الرَّحِيمِ', teksLatin: 'Ar-raḥmānir-raḥīm(i).', teksIndonesia: 'Yang Maha Pengasih lagi Maha Penyayang,', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/3.mp3' },
-    { nomorAyat: 4, teksArab: 'مَالِكِ يَوْمِ الدِّينِ', teksLatin: 'Māliki yaumid-dīn(i).', teksIndonesia: 'Pemilik hari Pembalasan.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/4.mp3' },
-    { nomorAyat: 5, teksArab: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ', teksLatin: 'Iyyāka na‘budu wa iyyāka nasta‘īn(u).', teksIndonesia: 'Hanya kepada Engkaulah kami menyembah dan hanya kepada Engkaulah kami mohon pertolongan.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/5.mp3' },
-    { nomorAyat: 6, teksArab: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', teksLatin: 'Ihdinaṣ-ṣirāṭal-mustaqīm(a).', teksIndonesia: 'Bimbinglah kami ke jalan yang lurus,', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/6.mp3' },
-    { nomorAyat: 7, teksArab: 'صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ', teksLatin: 'Ṣirāṭal-lażīna an‘amta ‘alaihim gairil-magḍūbi ‘alaihim wa laḍ-ḍāllīn(a).', teksIndonesia: '(yaitu) jalan orang-orang yang telah Engkau beri nikmat, bukan (jalan) mereka yang dimurkai dan bukan (pula jalan) orang-orang yang sesat.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/7.mp3' },
-  ],
-  112: [
-    { nomorAyat: 1, teksArab: 'قُلْ هُوَ اللَّهُ أَحَدٌ', teksLatin: 'Qul huwallāhu aḥad(un).', teksIndonesia: 'Katakanlah (Nabi Muhammad), "Dialah Allah Yang Maha Esa.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/6222.mp3' },
-    { nomorAyat: 2, teksArab: 'اللَّهُ الصَّمَدُ', teksLatin: 'Allāhuṣ-ṣamad(u).', teksIndonesia: 'Allah tempat meminta segala sesuatu.', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/6223.mp3' },
-    { nomorAyat: 3, teksArab: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', teksLatin: 'Lam yalid wa lam yūlad.', teksIndonesia: 'Dia tidak beranak dan tidak pula diperanakkan,', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/6224.mp3' },
-    { nomorAyat: 4, teksArab: 'وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', teksLatin: 'Wa lam yakul lahū kufuwan aḥad(un).', teksIndonesia: 'serta tidak ada sesuatu pun yang setara dengan-Nya."', audioUrl: 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/6225.mp3' },
-  ],
-};
 
 function getNextPrayerKey(times: ComputedPrayerTimes): string {
   const now = new Date();
@@ -91,13 +50,6 @@ function formatDateIndonesian(isoDate: string): string {
   });
 }
 
-function formatTimeSec(sec: number): string {
-  if (!Number.isFinite(sec) || sec < 0) return '00:00';
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
 export const PribadiHubView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<PribadiTab>('shalat');
   const [cityId, setCityId] = useState<string>('jakarta');
@@ -108,19 +60,17 @@ export const PribadiHubView: React.FC = () => {
   const [headingDeg, setHeadingDeg] = useState<number>(0);
   const [sensorMessage, setSensorMessage] = useState<string>('');
 
-  // Al-Qur'an Reader & Live Indicator state
+  // Al-Qur'an Modal state
   const [surahQuery, setSurahQuery] = useState<string>('');
-  const [openedSurah, setOpenedSurah] = useState<SurahDetail | null>(null);
-  const [loadingSurah, setLoadingSurah] = useState<boolean>(false);
-  const [surahError, setSurahError] = useState<string>('');
-  const [activeAyatNum, setActiveAyatNum] = useState<number>(1);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(0);
-  const [audioHint, setAudioHint] = useState<string>('');
+  const [quranModalOpen, setQuranModalOpen] = useState<boolean>(false);
+  const [quranModalSurahNo, setQuranModalSurahNo] = useState<number | null>(null);
+  const [quranModalAutoPlay, setQuranModalAutoPlay] = useState<boolean>(false);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const ayatRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const openQuranModal = (surahNo: number | null = null, autoPlay = false) => {
+    setQuranModalSurahNo(surahNo);
+    setQuranModalAutoPlay(autoPlay);
+    setQuranModalOpen(true);
+  };
 
   const selectedCity = useMemo(
     () => INDONESIAN_CITIES.find((c) => c.id === cityId) || INDONESIAN_CITIES[0],
@@ -160,20 +110,25 @@ export const PribadiHubView: React.FC = () => {
 
   const filteredSurahs = useMemo(() => {
     const q = surahQuery.trim().toLowerCase();
-    return SURAH_LIST_114.map((item, idx) => ({
-      num: idx + 1,
-      name: item[0],
-      meaning: item[1],
-      verses: item[2],
-      type: item[3],
-    })).filter(
+    if (!q) return SURAHS_LIST;
+    const juzMatch = q.match(/^juz\s*(\d{1,2})$/);
+    if (juzMatch) {
+      const targetJuz = Number(juzMatch[1]);
+      return SURAHS_LIST.filter((s) => s.juz === targetJuz);
+    }
+    return SURAHS_LIST.filter(
       (s) =>
-        !q ||
-        s.name.toLowerCase().includes(q) ||
-        s.meaning.toLowerCase().includes(q) ||
-        String(s.num) === q
+        s.englishName.toLowerCase().includes(q) ||
+        s.englishNameTranslation.toLowerCase().includes(q) ||
+        String(s.number) === q ||
+        `juz ${s.juz}`.includes(q)
     );
   }, [surahQuery]);
+
+  const popularSurahs = useMemo(
+    () => SURAHS_LIST.filter((s) => POPULAR_SURAH_NUMBERS.includes(s.number)),
+    []
+  );
 
   useEffect(() => {
     return () => {
@@ -214,186 +169,6 @@ export const PribadiHubView: React.FC = () => {
       setSensorMessage('Gunakan slider manual di bawah untuk menguji arah Kiblat.');
     }
   };
-
-  const stopAudio = useCallback(() => {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
-    }
-    setIsPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
-  }, []);
-
-  const playAyat = useCallback((surah: SurahDetail, ayatNumber: number) => {
-    const ayat = surah.ayat.find((a) => a.nomorAyat === ayatNumber);
-    if (!ayat) return;
-    setActiveAyatNum(ayatNumber);
-    setAudioHint('');
-    setCurrentTime(0);
-
-    const node = ayatRefs.current[ayatNumber];
-    if (node) {
-      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
-    const audio = audioRef.current;
-    if (!audio) return;
-    const src = ayat.audioUrl || surah.fullAudioUrl;
-    if (!src) return;
-    audio.src = src;
-    audio
-      .play()
-      .then(() => setIsPlaying(true))
-      .catch(() => {
-        setIsPlaying(false);
-        setAudioHint('Ketuk tombol Putar di atas untuk memulai murottal ayat ini.');
-      });
-  }, []);
-
-  const openSurahDetail = async (num: number, name: string, meaning: string, verses: number, type: string) => {
-    stopAudio();
-    setLoadingSurah(true);
-    setSurahError('');
-    setActiveAyatNum(1);
-    const padded = String(num).padStart(3, '0');
-    const fallbackFullAudio = `https://server8.mp3quran.net/afs/${padded}.mp3`;
-
-    try {
-      const res = await fetch(`https://equran.id/api/v2/surat/${num}`);
-      if (!res.ok) throw new Error('Gagal memuat surah');
-      const json = await res.json();
-      const d = json.data;
-      const ayatList: AyatItem[] = Array.isArray(d.ayat)
-        ? d.ayat.map((a: Record<string, unknown>) => {
-            const audioMap = (a.audio || {}) as Record<string, string>;
-            return {
-              nomorAyat: Number(a.nomorAyat || 1),
-              teksArab: String(a.teksArab || ''),
-              teksLatin: String(a.teksLatin || ''),
-              teksIndonesia: String(a.teksIndonesia || ''),
-              audioUrl: audioMap['05'] || audioMap['01'] || '',
-            };
-          })
-        : [];
-
-      const fullAudioMap = (d.audioFull || {}) as Record<string, string>;
-      setOpenedSurah({
-        nomor: num,
-        namaLatin: String(d.namaLatin || name),
-        namaArab: String(d.nama || ''),
-        arti: String(d.arti || meaning),
-        jumlahAyat: Number(d.jumlahAyat || verses),
-        tempatTurun: String(d.tempatTurun || type),
-        fullAudioUrl: fullAudioMap['05'] || fallbackFullAudio,
-        ayat: ayatList,
-      });
-    } catch {
-      // Fallback ke alquran.cloud atau data offline
-      try {
-        const res2 = await fetch(
-          `https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`
-        );
-        const json2 = await res2.json();
-        const arAyahs = json2?.data?.[0]?.ayahs || [];
-        const idAyahs = json2?.data?.[1]?.ayahs || [];
-        if (arAyahs.length > 0) {
-          const ayatList: AyatItem[] = arAyahs.map((a: { numberInSurah: number; number: number; text: string }, idx: number) => ({
-            nomorAyat: a.numberInSurah,
-            teksArab: a.text,
-            teksLatin: '',
-            teksIndonesia: idAyahs[idx]?.text || '',
-            audioUrl: `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${a.number}.mp3`,
-          }));
-          setOpenedSurah({
-            nomor: num,
-            namaLatin: name,
-            namaArab: json2?.data?.[0]?.name || '',
-            arti: meaning,
-            jumlahAyat: verses,
-            tempatTurun: type,
-            fullAudioUrl: fallbackFullAudio,
-            ayat: ayatList,
-          });
-          setLoadingSurah(false);
-          return;
-        }
-      } catch {
-        // lanjut fallback lokal
-      }
-
-      const offlineAyat = OFFLINE_SURAH_FALLBACK[num];
-      if (offlineAyat) {
-        setOpenedSurah({
-          nomor: num,
-          namaLatin: name,
-          namaArab: '',
-          arti: meaning,
-          jumlahAyat: verses,
-          tempatTurun: type,
-          fullAudioUrl: fallbackFullAudio,
-          ayat: offlineAyat,
-        });
-      } else {
-        setSurahError('Koneksi sedang tidak stabil untuk memuat ayat surah ini. Silakan coba lagi.');
-      }
-    } finally {
-      setLoadingSurah(false);
-    }
-  };
-
-  const handleTogglePlay = () => {
-    if (!openedSurah) return;
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!audio.src) {
-      playAyat(openedSurah, activeAyatNum);
-      return;
-    }
-    if (audio.paused) {
-      audio
-        .play()
-        .then(() => setIsPlaying(true))
-        .catch(() => setAudioHint('Gagal memutar murottal. Periksa koneksi internet Anda.'));
-    } else {
-      audio.pause();
-      setIsPlaying(false);
-    }
-  };
-
-  const handleAyatEnded = () => {
-    if (!openedSurah) {
-      setIsPlaying(false);
-      return;
-    }
-    const nextNum = activeAyatNum + 1;
-    if (nextNum <= openedSurah.ayat.length) {
-      playAyat(openedSurah, nextNum);
-    } else {
-      setIsPlaying(false);
-      setCurrentTime(0);
-    }
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const audio = audioRef.current;
-    if (!audio || !duration) return;
-    const nextSec = (Number(e.target.value) / 100) * duration;
-    audio.currentTime = nextSec;
-    setCurrentTime(nextSec);
-  };
-
-  const activeAyatObj = useMemo(
-    () => openedSurah?.ayat.find((a) => a.nomorAyat === activeAyatNum) || null,
-    [openedSurah, activeAyatNum]
-  );
-
-  const ayatProgressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
-  const surahProgressPct =
-    openedSurah && openedSurah.ayat.length > 0
-      ? Math.min(100, ((activeAyatNum - 1 + ayatProgressPct / 100) / openedSurah.ayat.length) * 100)
-      : 0;
 
   const qiblaNeedleAngle = qiblaBearing - headingDeg;
 
@@ -623,291 +398,126 @@ export const PribadiHubView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: AL-QUR'AN 114 SURAH + ARTI + BACAAN YANG SEDANG DIBACA + INDIKATOR BERJALAN */}
+      {/* TAB 3: AL-QUR'AN 114 SURAH — LAUNCHER KE QURAN MODAL AUDIO-SYNCED */}
       {activeTab === 'quran' && (
         <div className="space-y-4">
-          {/* Elemen audio tersembunyi yang menggerakkan indikator berjalan */}
-          <audio
-            ref={audioRef}
-            preload="none"
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-            onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-            onEnded={handleAyatEnded}
-          />
-
-          {!openedSurah && !loadingSurah && (
-            <>
-              <div className="relative">
-                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={surahQuery}
-                  onChange={(e) => setSurahQuery(e.target.value)}
-                  placeholder="Cari dari 114 surah (misal: Al-Fatihah, Yasin, Al-Kahf, Al-Mulk)..."
-                  className="w-full min-h-[46px] pl-10 pr-4 rounded-xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700"
-                />
-              </div>
-
-              {surahError && (
-                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{surahError}</p>
-              )}
-
-              <div className="divide-y divide-stone-100 dark:divide-zinc-800 rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 max-h-[520px] overflow-y-auto">
-                {filteredSurahs.map((s) => (
-                  <button
-                    key={s.num}
-                    type="button"
-                    onClick={() => openSurahDetail(s.num, s.name, s.meaning, s.verses, s.type)}
-                    className="cursor-pointer w-full min-h-[62px] px-4 py-3 flex items-center justify-between text-left hover:bg-stone-50 dark:hover:bg-zinc-800/60 transition-colors"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-9 h-9 rounded-xl bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 font-mono text-xs font-bold tabular-nums flex items-center justify-center shrink-0">
-                        {s.num}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-stone-900 dark:text-white truncate">
-                          {s.name}
-                        </p>
-                        <p className="text-xs text-stone-500 dark:text-zinc-400 truncate">
-                          {s.meaning} · {s.type} · <span className="tabular-nums">{s.verses}</span> Ayat
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-semibold text-teal-800 dark:text-teal-400 shrink-0">
-                      Baca & Dengar
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-
-          {loadingSurah && (
-            <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 py-16 flex flex-col items-center justify-center gap-3 text-stone-500 dark:text-zinc-400">
-              <Loader2 className="w-6 h-6 animate-spin text-teal-700" />
-              <p className="text-sm font-medium">Memuat ayat, bacaan, dan terjemahan surah...</p>
-            </div>
-          )}
-
-          {openedSurah && !loadingSurah && (
-            <div className="space-y-4">
-              {/* Bar Header Surah & Tombol Kembali */}
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopAudio();
-                    setOpenedSurah(null);
-                  }}
-                  className="cursor-pointer inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-xs font-semibold text-stone-700 dark:text-zinc-200 transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Daftar 114 Surah</span>
-                </button>
-                <div className="text-right">
-                  <p className="text-sm font-bold text-stone-900 dark:text-white">
-                    {openedSurah.nomor}. {openedSurah.namaLatin}
-                  </p>
-                  <p className="text-xs text-stone-500 dark:text-zinc-400 tabular-nums">
-                    {openedSurah.arti} · {openedSurah.jumlahAyat} Ayat
+          <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-outfit text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                    Al-Qur&apos;an Digital · 114 Surah
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Murottal 3 Qari tersinkron, ikuti ayat otomatis, mode ulang hafalan &amp; kecepatan audio.
                   </p>
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => openQuranModal(null, false)}
+                className="cursor-pointer min-h-[42px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Buka Mushaf</span>
+              </button>
+            </div>
 
-              {/* STICKY PANEL BACAAN YANG SEDANG DIBACA + INDIKATOR BERJALAN */}
-              <div className="sticky top-16 z-20 rounded-2xl bg-teal-950 text-white p-4 sm:p-5 shadow-lg border border-teal-900 space-y-3.5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-teal-300 flex items-center gap-1.5">
-                      <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        {isPlaying ? 'Sedang Dibaca' : 'Siap Dibaca'} · Ayat{' '}
-                        <span className="tabular-nums font-bold text-white">{activeAyatNum}</span> dari{' '}
-                        <span className="tabular-nums">{openedSurah.jumlahAyat}</span>
-                      </span>
-                    </p>
-                    {activeAyatObj && (
-                      <p className="text-xs text-teal-100/90 line-clamp-1 mt-1">
-                        {activeAyatObj.teksLatin || activeAyatObj.teksIndonesia}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {popularSurahs.map((s) => (
+                <button
+                  key={s.number}
+                  type="button"
+                  onClick={() => openQuranModal(s.number, false)}
+                  className="cursor-pointer min-h-[32px] px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-xs font-semibold text-emerald-800 dark:text-emerald-300 transition-colors"
+                >
+                  {s.englishName}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={surahQuery}
+              onChange={(e) => setSurahQuery(e.target.value)}
+              placeholder='Cari nama surah, arti, nomor, atau "juz 30"...'
+              className="w-full min-h-[46px] pl-10 pr-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 max-h-[540px] overflow-y-auto">
+            {filteredSurahs.length === 0 ? (
+              <div className="py-14 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                Surah tidak ditemukan. Coba kata lain atau ketik &ldquo;juz 30&rdquo;.
+              </div>
+            ) : (
+              filteredSurahs.map((s) => (
+                <div
+                  key={s.number}
+                  className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-emerald-50/45 dark:hover:bg-slate-800/55 transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => openQuranModal(s.number, false)}
+                    className="cursor-pointer flex items-center gap-3.5 min-w-0 flex-1 text-left"
+                  >
+                    <span className="w-9 h-9 rounded-xl font-mono text-xs font-bold tabular-nums bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                      {s.number}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-outfit text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {s.englishName}
                       </p>
-                    )}
-                  </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        {s.englishNameTranslation} ·{' '}
+                        <span className="tabular-nums">{s.numberOfAyahs}</span> ayat · Juz{' '}
+                        <span className="tabular-nums">{s.juz}</span>
+                      </p>
+                    </div>
+                    <span
+                      dir="rtl"
+                      className="hidden sm:block font-arabic text-xl text-emerald-700 dark:text-emerald-300 shrink-0 pl-2"
+                    >
+                      {s.name}
+                    </span>
+                  </button>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      disabled={activeAyatNum <= 1}
-                      onClick={() => playAyat(openedSurah, activeAyatNum - 1)}
-                      aria-label="Ayat sebelumnya"
-                      className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors"
+                      onClick={() => openQuranModal(s.number, false)}
+                      className="cursor-pointer min-h-[36px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors"
                     >
-                      <SkipBack className="w-4 h-4" />
+                      Baca
                     </button>
                     <button
                       type="button"
-                      onClick={handleTogglePlay}
-                      aria-label={isPlaying ? 'Jeda murottal' : 'Putar murottal'}
-                      className="cursor-pointer min-h-[44px] min-w-[44px] rounded-full bg-teal-400 hover:bg-teal-300 text-teal-950 flex items-center justify-center transition-colors"
+                      onClick={() => openQuranModal(s.number, true)}
+                      aria-label={`Putar murottal Surah ${s.englishName}`}
+                      className="cursor-pointer min-h-[36px] w-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-700 dark:text-amber-300 flex items-center justify-center transition-colors"
                     >
-                      {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={activeAyatNum >= openedSurah.ayat.length}
-                      onClick={() => playAyat(openedSurah, activeAyatNum + 1)}
-                      aria-label="Ayat berikutnya"
-                      className="cursor-pointer min-h-[40px] min-w-[40px] rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-35 flex items-center justify-center transition-colors"
-                    >
-                      <SkipForward className="w-4 h-4" />
+                      <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
                     </button>
                   </div>
                 </div>
-
-                {/* Indikator Berjalan Ayat Aktif + Seekbar */}
-                <div className="space-y-1.5">
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(ayatProgressPct)}
-                    onChange={handleSeek}
-                    aria-label="Indikator berjalan bacaan ayat"
-                    className="w-full h-1.5 accent-teal-400 cursor-pointer"
-                  />
-                  <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-teal-200/90">
-                    <span>
-                      Ayat {activeAyatNum}: {formatTimeSec(currentTime)} / {formatTimeSec(duration)}
-                    </span>
-                    <span>Progres Surah {Math.round(surahProgressPct)}%</span>
-                  </div>
-                  {/* Indikator Berjalan Keseluruhan Surah */}
-                  <div className="w-full h-1 rounded-full bg-white/15 overflow-hidden">
-                    <div
-                      className="h-full bg-amber-300 rounded-full transition-all duration-200"
-                      style={{ width: `${surahProgressPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                {audioHint && <p className="text-xs text-amber-300">{audioHint}</p>}
-              </div>
-
-              {/* Basmalah untuk surah selain Al-Fatihah (1) dan At-Taubah (9) */}
-              {openedSurah.nomor !== 1 && openedSurah.nomor !== 9 && (
-                <div className="py-4 text-center">
-                  <p className="text-2xl sm:text-3xl font-[var(--font-arabic)] text-stone-800 dark:text-zinc-100" dir="rtl">
-                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                  </p>
-                </div>
-              )}
-
-              {/* Daftar Ayat Lengkap: Arab + Bacaan Latin + Arti + Indikator Berjalan per Ayat */}
-              <div className="space-y-3">
-                {openedSurah.ayat.map((ayat) => {
-                  const isActive = activeAyatNum === ayat.nomorAyat;
-                  return (
-                    <div
-                      key={ayat.nomorAyat}
-                      ref={(el) => {
-                        ayatRefs.current[ayat.nomorAyat] = el;
-                      }}
-                      className={`rounded-2xl border p-5 transition-colors ${
-                        isActive
-                          ? 'bg-teal-50/85 dark:bg-teal-950/40 border-teal-600/50 dark:border-teal-500/50'
-                          : 'bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 mb-4">
-                        <div className="flex items-center gap-2.5 text-xs">
-                          <span
-                            className={`w-8 h-8 rounded-lg font-mono font-bold tabular-nums flex items-center justify-center ${
-                              isActive
-                                ? 'bg-teal-800 text-white'
-                                : 'bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200'
-                            }`}
-                          >
-                            {ayat.nomorAyat}
-                          </span>
-                          {isActive && (
-                            <span className="font-semibold text-teal-800 dark:text-teal-300">
-                              {isPlaying ? 'Sedang dibaca' : 'Ayat terpilih'}
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isActive && isPlaying) {
-                              handleTogglePlay();
-                            } else {
-                              playAyat(openedSurah, ayat.nomorAyat);
-                            }
-                          }}
-                          className={`cursor-pointer inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl text-xs font-semibold transition-colors ${
-                            isActive
-                              ? 'bg-teal-800 text-white hover:bg-teal-900'
-                              : 'bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 hover:bg-stone-200 dark:hover:bg-zinc-700'
-                          }`}
-                        >
-                          {isActive && isPlaying ? (
-                            <>
-                              <Pause className="w-3.5 h-3.5" />
-                              <span>Jeda</span>
-                            </>
-                          ) : (
-                            <>
-                              <Play className="w-3.5 h-3.5" />
-                              <span>Putar Ayat</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-
-                      <p
-                        dir="rtl"
-                        className="text-right text-2xl sm:text-3xl leading-[2.15] font-[var(--font-arabic)] text-stone-900 dark:text-white mb-4"
-                      >
-                        {ayat.teksArab}
-                      </p>
-
-                      {ayat.teksLatin && (
-                        <p className="text-sm font-medium text-teal-900 dark:text-teal-300 leading-relaxed mb-1.5">
-                          {ayat.teksLatin}
-                        </p>
-                      )}
-
-                      <p className="text-sm text-stone-600 dark:text-zinc-300 leading-relaxed">
-                        {ayat.teksIndonesia}
-                      </p>
-
-                      {/* Indikator Berjalan langsung pada ayat yang sedang dibaca */}
-                      {isActive && (
-                        <div className="mt-4 pt-3 border-t border-teal-200/70 dark:border-teal-900/70 space-y-1.5">
-                          <div className="w-full h-1.5 rounded-full bg-teal-900/10 dark:bg-teal-950 overflow-hidden">
-                            <div
-                              className="h-full bg-teal-700 dark:bg-teal-400 rounded-full transition-all duration-150"
-                              style={{ width: `${ayatProgressPct}%` }}
-                            />
-                          </div>
-                          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-teal-800 dark:text-teal-300">
-                            <span>{isPlaying ? 'Bacaan berjalan...' : 'Siap diputar'}</span>
-                            <span>
-                              {formatTimeSec(currentTime)} / {formatTimeSec(duration)}
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </div>
       )}
+
+      <QuranModal
+        isOpen={quranModalOpen}
+        onClose={() => setQuranModalOpen(false)}
+        initialSurahNumber={quranModalSurahNo}
+        autoPlayOnOpen={quranModalAutoPlay}
+      />
     </div>
   );
 };
