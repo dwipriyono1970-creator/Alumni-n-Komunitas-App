@@ -226,7 +226,25 @@ export interface BannerRequestPayload {
   linkTujuan: string;
   paketDurasi: string;
   nominalKas: number;
+  tglMulai?: string;
+  tglSelesai?: string;
   gambarBase64?: string;
+}
+
+export interface BannerAdminPayload {
+  judul: string;
+  subtitle: string;
+  namaPemasang: string;
+  linkTujuan: string;
+  paketDurasi: string;
+  nominalKas: number;
+  urutan: number;
+  tglMulai: string;
+  tglSelesai: string;
+  status: BannerStatus;
+  gambarUrl?: string;
+  gambarBase64?: string;
+  removeGambar?: boolean;
 }
 
 export interface KerjasamaPayload {

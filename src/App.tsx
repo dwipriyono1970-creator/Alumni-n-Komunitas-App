@@ -48,10 +48,12 @@ import {
 } from './data/masterData';
 import {
   adminActivateBannerApi,
+  adminAddBannerApi,
   adminAddMengenangApi,
   adminAddPengumumanApi,
   adminDeleteRowApi,
   adminEditAlumniApi,
+  adminEditBannerApi,
   adminEditMengenangApi,
   adminSaveConfigApi,
   adminUpdateAlumniStatusApi,
@@ -73,6 +75,7 @@ import type {
   AppConfig,
   AppStateData,
   AppView,
+  BannerAdminPayload,
   BannerRequestPayload,
   DirectoryLayout,
   KerjasamaPayload,
@@ -407,9 +410,23 @@ export default function App() {
 
   const handleActivateBanner = async (id: string, urutan: number) => {
     if (!admin1Pin) return;
-    const next = await adminActivateBannerApi(admin1Pin, id, urutan, data);
+    const next = await adminActivateBannerApi('Admin_1', admin1Pin, id, urutan, data);
     setData(next);
-    notify('Banner Diaktifkan', 'Banner kini tayang di halaman utama dan masa tayang dihitung otomatis.');
+    notify('Banner Diaktifkan', 'Banner kini tayang sesuai jadwal yang ditentukan.');
+  };
+
+  const handleAdmin1AddBanner = async (payload: BannerAdminPayload) => {
+    if (!admin1Pin) return;
+    const next = await adminAddBannerApi('Admin_1', admin1Pin, payload, data);
+    setData(next);
+    notify('Banner Ditambahkan', 'Banner baru berhasil disimpan.');
+  };
+
+  const handleAdmin1EditBanner = async (id: string, payload: BannerAdminPayload) => {
+    if (!admin1Pin) return;
+    const next = await adminEditBannerApi('Admin_1', admin1Pin, id, payload, data);
+    setData(next);
+    notify('Banner Diperbarui', 'Perubahan detail banner berhasil disimpan.');
   };
 
   const handleAddPengumuman = async (judul: string, kategori: string, isi: string) => {
@@ -455,6 +472,7 @@ export default function App() {
     setData((prev) => ({
       ...prev,
       config: dash.config,
+      banners: dash.banners,
       kerjasama: dash.kerjasama,
     }));
     setAdmin2Pin(pin);
@@ -470,6 +488,34 @@ export default function App() {
         ? `Mode aplikasi aktif: ${cfg.app_mode === 'komunitas' ? 'App Komunitas (Tanpa Kelas)' : 'App Alumni Sekolah (Kelas 1–3)'}.`
         : 'Perubahan konfigurasi sistem, tentang, peluang usaha, atau footer telah diterapkan.'
     );
+  };
+
+  const handleAdmin2AddBanner = async (payload: BannerAdminPayload) => {
+    if (!admin2Pin) return;
+    const next = await adminAddBannerApi('Admin_2', admin2Pin, payload, data);
+    setData(next);
+    notify('Banner Ditambahkan', 'Banner baru berhasil disimpan oleh Tim App.');
+  };
+
+  const handleAdmin2EditBanner = async (id: string, payload: BannerAdminPayload) => {
+    if (!admin2Pin) return;
+    const next = await adminEditBannerApi('Admin_2', admin2Pin, id, payload, data);
+    setData(next);
+    notify('Banner Diperbarui', 'Perubahan detail banner berhasil disimpan.');
+  };
+
+  const handleAdmin2ActivateBanner = async (id: string, urutan: number) => {
+    if (!admin2Pin) return;
+    const next = await adminActivateBannerApi('Admin_2', admin2Pin, id, urutan, data);
+    setData(next);
+    notify('Banner Diaktifkan', 'Banner kini tayang sesuai jadwal yang ditentukan.');
+  };
+
+  const handleAdmin2DeleteBanner = async (id: string) => {
+    if (!admin2Pin) return;
+    const next = await adminDeleteRowApi('Admin_2', admin2Pin, 'Banner_Slider', id, data);
+    setData(next);
+    notify('Banner Dihapus', 'Banner berhasil dihapus.');
   };
 
   const handleAdmin2UpdateKerjasama = async (id: string, status: KerjasamaStatus) => {
@@ -1117,6 +1163,8 @@ export default function App() {
             onUpdateKerjasamaStatus={handleAdmin1UpdateKerjasama}
             onDeleteRow={handleDeleteRow}
             onActivateBanner={handleActivateBanner}
+            onAddBanner={handleAdmin1AddBanner}
+            onEditBanner={handleAdmin1EditBanner}
             onAddPengumuman={handleAddPengumuman}
             onAddMengenang={handleAddMengenang}
             onEditMengenang={handleEditMengenang}
@@ -1127,6 +1175,7 @@ export default function App() {
         {activeView === 'admin2' && (
           <Admin2View
             config={data.config}
+            banners={data.banners}
             kerjasama={data.kerjasama}
             isLiveGas={backendMode === 'gas'}
             adminPin={admin2Pin}
@@ -1134,6 +1183,10 @@ export default function App() {
             onLogout={() => setAdmin2Pin(null)}
             onBack={goBack}
             onSaveConfig={handleAdmin2SaveConfig}
+            onAddBanner={handleAdmin2AddBanner}
+            onEditBanner={handleAdmin2EditBanner}
+            onActivateBanner={handleAdmin2ActivateBanner}
+            onDeleteBanner={handleAdmin2DeleteBanner}
             onUpdateKerjasamaStatus={handleAdmin2UpdateKerjasama}
             onDeleteKerjasama={handleAdmin2DeleteKerjasama}
             onReplaySplash={() => setSplashVisible(true)}

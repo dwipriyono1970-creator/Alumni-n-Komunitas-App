@@ -22,9 +22,17 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
   onOpenPackageModal,
 }) => {
   const activeSlides = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
     return banners
-      .filter((b) => b.status === 'AKTIF' && (!b.tglSelesai || b.tglSelesai >= today))
+      .filter(
+        (b) =>
+          b.status === 'AKTIF' &&
+          (!b.tglMulai || b.tglMulai <= today) &&
+          (!b.tglSelesai || b.tglSelesai >= today)
+      )
       .sort((a, b) => a.urutan - b.urutan)
       .slice(0, Math.min(5, Math.max(3, maxSlots)));
   }, [banners, maxSlots]);

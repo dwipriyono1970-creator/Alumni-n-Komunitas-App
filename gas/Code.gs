@@ -359,12 +359,14 @@ function doPost(e) {
         const upBanner = uploadFileToGithub('banner/' + id + '.webp', stripBase64Prefix(d.gambarBase64), 'Banner slider ' + sanitizeCommitText(d.judul));
         gambarUrl = upBanner.cdnUrl;
       }
+      const reqMulai = /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglMulai || '').trim()) ? String(d.tglMulai).trim() : '';
+      const reqSelesai = /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglSelesai || '').trim()) ? String(d.tglSelesai).trim() : '';
       withScriptLock(function () {
         const sheet = getOrCreateSheet('Banner_Slider');
         sheet.appendRow([
           id, 99, String(d.judul).trim(), String(d.subtitle || '').trim(),
           String(d.namaPemasang || '').trim(), gambarUrl, sanitizeHttpUrl(d.linkTujuan || ''),
-          String(d.paketDurasi || '30 Hari').trim(), Number(d.nominalKas || 0), '', '', 'PENDING'
+          String(d.paketDurasi || '30 Hari').trim(), Number(d.nominalKas || 0), reqMulai, reqSelesai, 'PENDING'
         ]);
       });
       return jsonResponse({ status: 'success', id: id, message: 'Pengajuan banner diterima, silakan konfirmasi ke pengurus.', gambarUrl: gambarUrl });
@@ -387,7 +389,7 @@ function doPost(e) {
           config: config,
           kerjasama: allKerjasama, // Muncul di dashboard Admin 1 DAN Admin 2!
           alumni: role === 'Admin_1' ? getSheetObjects('Data_Alumni').map(normalizeAlumniRow) : [],
-          banners: role === 'Admin_1' ? getSheetObjects('Banner_Slider').map(normalizeBannerRow) : [],
+          banners: getSheetObjects('Banner_Slider').map(normalizeBannerRow), // Muncul di Admin 1 DAN Admin 2!
           pengumuman: role === 'Admin_1' ? getSheetObjects('Pengumuman').reverse() : [],
           saran: role === 'Admin_1' ? getSheetObjects('Kotak_Saran').reverse() : [],
           mengenang: role === 'Admin_1' ? getSheetObjects('Mengenang_Wafat').map(normalizeMengenangRow).reverse() : []
@@ -431,7 +433,8 @@ function doPost(e) {
       }
 
       if (action === 'admin_deleteRow') {
-        if (role !== 'Admin_1' && payload.sheetName !== 'Kerjasama_Komunitas') {
+        const admin2Allowed = ['Kerjasama_Komunitas', 'Banner_Slider'];
+        if (role !== 'Admin_1' && admin2Allowed.indexOf(payload.sheetName) === -1) {
           return jsonResponse({ status: 'error', message: 'Tidak memiliki izin menghapus sheet ini.' });
         }
         if (DELETABLE_SHEETS.indexOf(payload.sheetName) === -1) {
@@ -443,8 +446,64 @@ function doPost(e) {
         return jsonResponse({ status: 'success' });
       }
 
+      if (action === 'admin_addBanner') {
+        const d = payload.data || {};
+        if (!String(d.judul || '').trim()) {
+          return jsonResponse({ status: 'error', message: 'Judul banner wajib diisi.' });
+        }
+        const id = 'BNR-' + new Date().getTime();
+        let gambarUrl = sanitizeHttpUrl(d.gambarUrl || '');
+        if (isBase64Image(d.gambarBase64)) {
+          const upBanner = uploadFileToGithub('banner/' + id + '.webp', stripBase64Prefix(d.gambarBase64), 'Admin tambah banner ' + sanitizeCommitText(d.judul));
+          gambarUrl = upBanner.cdnUrl;
+        }
+        const reqMulai = /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglMulai || '').trim()) ? String(d.tglMulai).trim() : Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
+        const reqSelesai = /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglSelesai || '').trim()) ? String(d.tglSelesai).trim() : '';
+        const allowedStatus = ['AKTIF', 'PENDING', 'EXPIRED'];
+        const finalStatus = allowedStatus.indexOf(String(d.status || '').toUpperCase()) >= 0 ? String(d.status).toUpperCase() : 'AKTIF';
+        const finalUrutan = Number(d.urutan || 1);
+        withScriptLock(function () {
+          const sheet = getOrCreateSheet('Banner_Slider');
+          sheet.appendRow([
+            id, finalUrutan, String(d.judul).trim(), String(d.subtitle || '').trim(),
+            String(d.namaPemasang || '').trim(), gambarUrl, sanitizeHttpUrl(d.linkTujuan || ''),
+            String(d.paketDurasi || '30 Hari').trim(), Number(d.nominalKas || 0), reqMulai, reqSelesai, finalStatus
+          ]);
+        });
+        return jsonResponse({ status: 'success', id: id, gambarUrl: gambarUrl, message: 'Banner baru berhasil ditambahkan.' });
+      }
+
+      if (action === 'admin_editBanner') {
+        const d = payload.data || {};
+        if (!payload.id) return jsonResponse({ status: 'error', message: 'ID banner tidak ditemukan.' });
+        if (!String(d.judul || '').trim()) return jsonResponse({ status: 'error', message: 'Judul banner wajib diisi.' });
+        const allowedStatus = ['AKTIF', 'PENDING', 'EXPIRED'];
+        const finalStatus = allowedStatus.indexOf(String(d.status || '').toUpperCase()) >= 0 ? String(d.status).toUpperCase() : 'AKTIF';
+        const updates = {
+          Urutan: Number(d.urutan || 1),
+          Judul: String(d.judul).trim(),
+          Subtitle: String(d.subtitle || '').trim(),
+          Nama_Pemasang: String(d.namaPemasang || '').trim(),
+          Link_Tujuan: sanitizeHttpUrl(d.linkTujuan || ''),
+          Paket_Durasi: String(d.paketDurasi || '30 Hari').trim(),
+          Nominal_Kas: Number(d.nominalKas || 0),
+          Tgl_Mulai: /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglMulai || '').trim()) ? String(d.tglMulai).trim() : '',
+          Tgl_Selesai: /^\d{4}-\d{2}-\d{2}$/.test(String(d.tglSelesai || '').trim()) ? String(d.tglSelesai).trim() : '',
+          Status: finalStatus
+        };
+        if (d.removeGambar === true) {
+          updates.Gambar_URL = '';
+        } else if (isBase64Image(d.gambarBase64)) {
+          const upBanner = uploadFileToGithub('banner/' + payload.id + '-edt-' + new Date().getTime() + '.webp', stripBase64Prefix(d.gambarBase64), 'Admin edit banner ' + payload.id);
+          updates.Gambar_URL = upBanner.cdnUrl;
+        }
+        withScriptLock(function () {
+          updateRowById('Banner_Slider', payload.id, updates);
+        });
+        return jsonResponse({ status: 'success', gambarUrl: updates.Gambar_URL, message: 'Perubahan banner berhasil disimpan.' });
+      }
+
       if (action === 'admin_activateBanner') {
-        if (role !== 'Admin_1') return jsonResponse({ status: 'error', message: 'Hanya Admin 1 yang berwenang.' });
         withScriptLock(function () {
           const sheet = getOrCreateSheet('Banner_Slider');
           const data = sheet.getDataRange().getValues();
@@ -461,10 +520,14 @@ function doPost(e) {
               let days = 30;
               if (paket.indexOf('15') >= 0) days = 15;
               else if (paket.indexOf('60') >= 0) days = 60;
+              const existingMulai = colMulai > 0 ? formatDateCell(data[i][colMulai - 1]) : '';
+              const existingSelesai = colSelesai > 0 ? formatDateCell(data[i][colSelesai - 1]) : '';
+              const finalMulai = existingMulai || Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd');
               const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+              const finalSelesai = existingSelesai || Utilities.formatDate(endDate, TIMEZONE, 'yyyy-MM-dd');
               if (colUrutan > 0) sheet.getRange(i + 1, colUrutan).setValue(Number(payload.urutan || 1));
-              if (colMulai > 0) sheet.getRange(i + 1, colMulai).setValue(Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd'));
-              if (colSelesai > 0) sheet.getRange(i + 1, colSelesai).setValue(Utilities.formatDate(endDate, TIMEZONE, 'yyyy-MM-dd'));
+              if (colMulai > 0) sheet.getRange(i + 1, colMulai).setValue(finalMulai);
+              if (colSelesai > 0) sheet.getRange(i + 1, colSelesai).setValue(finalSelesai);
               if (colStatus > 0) sheet.getRange(i + 1, colStatus).setValue('AKTIF');
               break;
             }
@@ -662,7 +725,13 @@ function getAllAppData() {
   const todayStr = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
   const activeBanners = getSheetObjects('Banner_Slider')
     .map(normalizeBannerRow)
-    .filter(function (b) { return String(b.Status).toUpperCase() === 'AKTIF' && (!b.Tgl_Selesai || b.Tgl_Selesai >= todayStr); })
+    .filter(function (b) {
+      return (
+        String(b.Status).toUpperCase() === 'AKTIF' &&
+        (!b.Tgl_Mulai || b.Tgl_Mulai <= todayStr) &&
+        (!b.Tgl_Selesai || b.Tgl_Selesai >= todayStr)
+      );
+    })
     .sort(function (a, b) { return Number(a.Urutan || 99) - Number(b.Urutan || 99); });
 
   return {

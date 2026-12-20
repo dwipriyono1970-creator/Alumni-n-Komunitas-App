@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  Megaphone,
   MessageCircle,
   Play,
   RefreshCw,
@@ -24,12 +25,21 @@ import {
 import gasCodeSource from '../../gas/Code.gs?raw';
 import { ARCHITECTURE_FIX_LOG } from '../data/masterData';
 import { getGasApiUrl, setGasApiUrl, testGasConnection } from '../services/gasClient';
-import type { AppConfig, AppMode, KerjasamaRecord, KerjasamaStatus } from '../types';
+import type {
+  AppConfig,
+  AppMode,
+  BannerAdminPayload,
+  BannerRecord,
+  KerjasamaRecord,
+  KerjasamaStatus,
+} from '../types';
 import { compressImageToWebP } from '../utils/imageCompress';
+import { BannerAdminManager } from './BannerAdminManager';
 import { ScrollableTabBar } from './ScrollableTabBar';
 
 interface Admin2ViewProps {
   config: AppConfig;
+  banners: BannerRecord[];
   kerjasama: KerjasamaRecord[];
   isLiveGas: boolean;
   adminPin: string | null;
@@ -37,6 +47,10 @@ interface Admin2ViewProps {
   onLogout: () => void;
   onBack: () => void;
   onSaveConfig: (cfg: Partial<AppConfig>, introLogoBase64?: string) => Promise<void>;
+  onAddBanner: (payload: BannerAdminPayload) => Promise<void>;
+  onEditBanner: (id: string, payload: BannerAdminPayload) => Promise<void>;
+  onActivateBanner: (id: string, urutan: number) => Promise<void>;
+  onDeleteBanner: (id: string) => Promise<void>;
   onUpdateKerjasamaStatus: (id: string, status: KerjasamaStatus) => Promise<void>;
   onDeleteKerjasama: (id: string) => Promise<void>;
   onReplaySplash: () => void;
@@ -44,7 +58,7 @@ interface Admin2ViewProps {
   onResetDemoData: () => void;
 }
 
-type Admin2Tab = 'intro' | 'tentang' | 'kerjasama' | 'footer' | 'arsitektur';
+type Admin2Tab = 'intro' | 'banner' | 'tentang' | 'kerjasama' | 'footer' | 'arsitektur';
 
 function formatRupiah(n: number): string {
   return new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(n || 0)));
@@ -62,6 +76,7 @@ function formatRupiahInput(val: string): string {
 
 export const Admin2View: React.FC<Admin2ViewProps> = ({
   config,
+  banners,
   kerjasama,
   isLiveGas,
   adminPin,
@@ -69,6 +84,10 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
   onLogout,
   onBack,
   onSaveConfig,
+  onAddBanner,
+  onEditBanner,
+  onActivateBanner,
+  onDeleteBanner,
   onUpdateKerjasamaStatus,
   onDeleteKerjasama,
   onReplaySplash,
@@ -364,6 +383,11 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
             icon: <Play className="w-3.5 h-3.5" />,
           },
           {
+            id: 'banner',
+            label: `Kelola Banner (${banners.length})`,
+            icon: <Megaphone className="w-3.5 h-3.5" />,
+          },
+          {
             id: 'tentang',
             label: 'Tentang & Peluang Usaha',
             icon: <Briefcase className="w-3.5 h-3.5" />,
@@ -385,6 +409,16 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
           },
         ]}
       />
+
+      {tab === 'banner' && (
+        <BannerAdminManager
+          banners={banners}
+          onAddBanner={onAddBanner}
+          onEditBanner={onEditBanner}
+          onActivateBanner={onActivateBanner}
+          onDeleteBanner={onDeleteBanner}
+        />
+      )}
 
       {tab === 'intro' && (
         <form

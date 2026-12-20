@@ -5,6 +5,7 @@ import type {
   AlumniStatus,
   AppConfig,
   AppStateData,
+  BannerAdminPayload,
   BannerRecord,
   BannerRequestPayload,
   EtalaseItem,
@@ -653,6 +654,8 @@ export async function submitBannerRequestApi(
     linkTujuan: payload.linkTujuan.trim(),
     paketDurasi: payload.paketDurasi,
     nominalKas: payload.nominalKas,
+    tglMulai: payload.tglMulai || '',
+    tglSelesai: payload.tglSelesai || '',
     status: 'PENDING',
     accentTheme: 'amber',
   };
@@ -690,7 +693,7 @@ export async function verifyAndFetchAdminDashboard(
     }>(gasUrl, { action: 'admin_getDashboardData', role, pin });
     return {
       alumni: Array.isArray(res.alumni) && res.alumni.length > 0 ? res.alumni.map(mapGasAlumni) : currentState.alumni,
-      banners: Array.isArray(res.banners) && res.banners.length > 0 ? res.banners.map(mapGasBanner) : currentState.banners,
+      banners: Array.isArray(res.banners) ? res.banners.map(mapGasBanner) : currentState.banners,
       pengumuman: Array.isArray(res.pengumuman) && res.pengumuman.length > 0 ? res.pengumuman.map(mapGasPengumuman) : currentState.pengumuman,
       saran: Array.isArray(res.saran) && res.saran.length > 0 ? res.saran.map(mapGasSaran) : currentState.saran,
       kerjasama: Array.isArray(res.kerjasama) ? res.kerjasama.map(mapGasKerjasama) : currentState.kerjasama,
@@ -821,6 +824,7 @@ export async function adminDeleteRowApi(
 }
 
 export async function adminActivateBannerApi(
+  role: AdminRole,
   pin: string,
   id: string,
   urutan: number,
@@ -828,7 +832,7 @@ export async function adminActivateBannerApi(
 ): Promise<AppStateData> {
   const gasUrl = getGasApiUrl();
   if (gasUrl) {
-    await postToGas(gasUrl, { action: 'admin_activateBanner', role: 'Admin_1', pin, id, urutan });
+    await postToGas(gasUrl, { action: 'admin_activateBanner', role, pin, id, urutan });
   }
   const now = new Date();
   const banners = currentState.banners.map((b) => {
@@ -837,15 +841,117 @@ export async function adminActivateBannerApi(
     if (b.paketDurasi.includes('15')) days = 15;
     else if (b.paketDurasi.includes('60')) days = 60;
     const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+    const defaultStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    const defaultEnd = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(
+      end.getDate()
+    ).padStart(2, '0')}`;
     return {
       ...b,
       urutan,
-      tglMulai: now.toISOString().slice(0, 10),
-      tglSelesai: end.toISOString().slice(0, 10),
+      tglMulai: b.tglMulai || defaultStart,
+      tglSelesai: b.tglSelesai || defaultEnd,
       status: 'AKTIF' as const,
     };
   });
   const nextState: AppStateData = { ...currentState, banners };
+  if (!gasUrl) saveLocalState(nextState);
+  return nextState;
+}
+
+export async function adminAddBannerApi(
+  role: AdminRole,
+  pin: string,
+  payload: BannerAdminPayload,
+  currentState: AppStateData
+): Promise<AppStateData> {
+  const gasUrl = getGasApiUrl();
+  let newId = `BNR-${Date.now()}`;
+  let gambarUrl = payload.gambarUrl || payload.gambarBase64 || '';
+
+  if (gasUrl) {
+    const res = await postToGas<{ id?: string; gambarUrl?: string }>(gasUrl, {
+      action: 'admin_addBanner',
+      role,
+      pin,
+      data: payload,
+    });
+    if (res.id) newId = res.id;
+    if (typeof res.gambarUrl === 'string') gambarUrl = res.gambarUrl;
+  }
+
+  const item: BannerRecord = {
+    id: newId,
+    urutan: payload.urutan || 1,
+    judul: payload.judul.trim(),
+    subtitle: payload.subtitle.trim(),
+    namaPemasang: payload.namaPemasang.trim(),
+    gambarUrl,
+    linkTujuan: payload.linkTujuan.trim(),
+    paketDurasi: payload.paketDurasi.trim() || '30 Hari',
+    nominalKas: Number(payload.nominalKas || 0),
+    tglMulai: payload.tglMulai || '',
+    tglSelesai: payload.tglSelesai || '',
+    status: payload.status || 'AKTIF',
+    accentTheme: 'teal',
+  };
+  const nextState: AppStateData = {
+    ...currentState,
+    banners: [item, ...currentState.banners].sort((a, b) => a.urutan - b.urutan),
+  };
+  if (!gasUrl) saveLocalState(nextState);
+  return nextState;
+}
+
+export async function adminEditBannerApi(
+  role: AdminRole,
+  pin: string,
+  id: string,
+  payload: BannerAdminPayload,
+  currentState: AppStateData
+): Promise<AppStateData> {
+  const gasUrl = getGasApiUrl();
+  let updatedGambarUrl: string | undefined = payload.removeGambar
+    ? ''
+    : payload.gambarBase64
+      ? payload.gambarBase64
+      : undefined;
+
+  if (gasUrl) {
+    const res = await postToGas<{ gambarUrl?: string }>(gasUrl, {
+      action: 'admin_editBanner',
+      role,
+      pin,
+      id,
+      data: payload,
+    });
+    if (typeof res.gambarUrl === 'string') {
+      updatedGambarUrl = res.gambarUrl;
+    }
+  }
+
+  const banners = currentState.banners.map((b) => {
+    if (b.id !== id) return b;
+    return {
+      ...b,
+      urutan: payload.urutan || 1,
+      judul: payload.judul.trim(),
+      subtitle: payload.subtitle.trim(),
+      namaPemasang: payload.namaPemasang.trim(),
+      linkTujuan: payload.linkTujuan.trim(),
+      paketDurasi: payload.paketDurasi.trim() || '30 Hari',
+      nominalKas: Number(payload.nominalKas || 0),
+      tglMulai: payload.tglMulai || '',
+      tglSelesai: payload.tglSelesai || '',
+      status: payload.status,
+      gambarUrl: updatedGambarUrl !== undefined ? updatedGambarUrl : b.gambarUrl,
+    };
+  });
+  const nextState: AppStateData = {
+    ...currentState,
+    banners: banners.sort((a, b) => a.urutan - b.urutan),
+  };
   if (!gasUrl) saveLocalState(nextState);
   return nextState;
 }

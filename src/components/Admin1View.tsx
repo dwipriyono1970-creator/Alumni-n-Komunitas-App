@@ -27,10 +27,12 @@ import type {
   AppStateData,
   ExternalMarketLink,
   KerjasamaStatus,
+  BannerAdminPayload,
   MengenangPayload,
   MengenangRecord,
 } from '../types';
 import { compressImageToWebP } from '../utils/imageCompress';
+import { BannerAdminManager } from './BannerAdminManager';
 import { ScrollableTabBar } from './ScrollableTabBar';
 
 interface Admin1ViewProps {
@@ -65,6 +67,8 @@ interface Admin1ViewProps {
     id: string
   ) => Promise<void>;
   onActivateBanner: (id: string, urutan: number) => Promise<void>;
+  onAddBanner: (payload: BannerAdminPayload) => Promise<void>;
+  onEditBanner: (id: string, payload: BannerAdminPayload) => Promise<void>;
   onAddPengumuman: (judul: string, kategori: string, isi: string) => Promise<void>;
   onAddMengenang: (payload: MengenangPayload) => Promise<void>;
   onEditMengenang: (id: string, payload: MengenangPayload) => Promise<void>;
@@ -100,6 +104,8 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
   onUpdateKerjasamaStatus,
   onDeleteRow,
   onActivateBanner,
+  onAddBanner,
+  onEditBanner,
   onAddPengumuman,
   onAddMengenang,
   onEditMengenang,
@@ -811,91 +817,13 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
             </div>
           </form>
 
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 space-y-3">
-            <h2 className="text-sm font-bold text-stone-900 dark:text-white">
-              Pengajuan Banner Menunggu Aktivasi ({pendingBanners.length})
-            </h2>
-            {pendingBanners.length === 0 ? (
-              <p className="text-xs text-stone-500 dark:text-zinc-400 py-2">
-                Belum ada pengajuan banner baru.
-              </p>
-            ) : (
-              <div className="divide-y divide-stone-100 dark:divide-zinc-800">
-                {pendingBanners.map((b) => (
-                  <div key={b.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-stone-900 dark:text-white">{b.judul}</p>
-                      <p className="text-xs text-stone-500 dark:text-zinc-400 tabular-nums">
-                        {b.namaPemasang || 'Alumni'} · Paket {b.paketDurasi} · Kas Rp {formatRupiah(b.nominalKas)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={busyId === b.id}
-                        onClick={async () => {
-                          setBusyId(b.id);
-                          try {
-                            await onActivateBanner(b.id, 1);
-                          } finally {
-                            setBusyId(null);
-                          }
-                        }}
-                        className="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-semibold"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Aktifkan Tayang</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyId === b.id}
-                        onClick={async () => {
-                          setBusyId(b.id);
-                          try {
-                            await onDeleteRow('Banner_Slider', b.id);
-                          } finally {
-                            setBusyId(null);
-                          }
-                        }}
-                        className="cursor-pointer inline-flex items-center gap-1 min-h-[40px] px-3 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-xs font-semibold"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Hapus</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 space-y-3">
-            <h2 className="text-sm font-bold text-stone-900 dark:text-white">
-              Banner Aktif ({activeBanners.length})
-            </h2>
-            <div className="divide-y divide-stone-100 dark:divide-zinc-800">
-              {activeBanners.map((b) => (
-                <div key={b.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-stone-900 dark:text-white truncate">
-                      #{b.urutan} · {b.judul}
-                    </p>
-                    <p className="text-xs text-stone-500 dark:text-zinc-400 tabular-nums">
-                      {b.paketDurasi} · Berakhir {b.tglSelesai || 'Tanpa batas'} · Kas Rp {formatRupiah(b.nominalKas)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteRow('Banner_Slider', b.id)}
-                    className="cursor-pointer inline-flex items-center gap-1 min-h-[38px] px-3 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
+          <BannerAdminManager
+            banners={data.banners}
+            onAddBanner={onAddBanner}
+            onEditBanner={onEditBanner}
+            onActivateBanner={onActivateBanner}
+            onDeleteBanner={(id) => onDeleteRow('Banner_Slider', id)}
+          />
         </div>
       )}
 
