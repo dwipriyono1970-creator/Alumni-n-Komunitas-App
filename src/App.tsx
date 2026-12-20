@@ -1491,6 +1491,27 @@ export default function App() {
                 }}
               />
             </div>
+            <div className="px-4 sm:px-6 py-3 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-stone-200 dark:border-zinc-800 flex items-center gap-2.5 shrink-0 pb-safe">
+              <button
+                type="button"
+                onClick={() => {
+                  setTentangOpen(false);
+                  navigate('home');
+                }}
+                className="cursor-pointer flex-1 min-h-[44px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Home className="w-4 h-4 shrink-0" />
+                <span>Kembali ke Direktori</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTentangOpen(false)}
+                className="cursor-pointer min-h-[44px] px-4 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-stone-800 dark:text-zinc-100 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+              >
+                <X className="w-4 h-4 shrink-0" />
+                <span>Tutup</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
