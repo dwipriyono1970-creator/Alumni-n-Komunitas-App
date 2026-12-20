@@ -628,6 +628,93 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
               </div>
             )}
 
+            {/* Keuntungan Jelas untuk Pereferensi & Pengurus Komunitas */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div className="rounded-2xl bg-white/95 dark:bg-zinc-950/80 border border-amber-300/70 dark:border-amber-500/35 p-5 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <UserPlus className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      Keuntungan Individu
+                    </p>
+                    <h3 className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-white leading-snug">
+                      Bagi yang Mereferensikan App Ini
+                    </h3>
+                  </div>
+                </div>
+                <ul className="space-y-2 text-xs sm:text-sm text-stone-700 dark:text-zinc-200 leading-snug">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Apresiasi / uang kopi kemitraan</strong> untuk setiap alumni atau komunitas baru yang aktif bekerjasama.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      Punya <strong>kode &amp; link referral pribadi</strong> sehingga setiap rekomendasi tercatat rapi atas nama Anda.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Tanpa repot teknis:</strong> Anda cukup mengenalkan ke pengurus, urusan domain &amp; penyiapan ditangani Tim App.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      Bisa direferensikan ke banyak grup sekaligus — alumni SD/SMP/SMA, paguyuban, RT/RW, majelis, atau komunitas UMKM.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl bg-white/95 dark:bg-zinc-950/80 border border-teal-600/30 dark:border-teal-500/35 p-5 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
+                    <Building2 className="w-4 h-4" />
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-400">
+                      Keuntungan Organisasi
+                    </p>
+                    <h3 className="text-sm sm:text-base font-extrabold text-stone-900 dark:text-white leading-snug">
+                      Bagi Pengurus Alumni &amp; Komunitas
+                    </h3>
+                  </div>
+                </div>
+                <ul className="space-y-2 text-xs sm:text-sm text-stone-700 dark:text-zinc-200 leading-snug">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span>
+                      Langsung punya <strong>portal resmi &amp; domain sendiri</strong> yang rapi dan siap pakai tanpa biaya pengembangan besar.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Sumber kas mandiri</strong> dari pemasangan banner promosi usaha anggota (tarif &amp; slot diatur pengurus sendiri).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Data anggota aman &amp; terkendali:</strong> verifikasi anggota, pengumuman, kotak saran, dan privasi kontak langsung di Panel Pengurus.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                    <span>
+                      Silaturahmi makin aktif berkat <strong>etalase usaha anggota</strong>, jadwal shalat, kiblat, dan Al-Qur&apos;an 114 surah.
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
             {/* Expandable Perjanjian / Kontrak Kerjasama */}
             {config.partner_contract_text && (
               <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 overflow-hidden">
@@ -657,14 +744,14 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
             )}
 
             {/* Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onOpenKerjasama('koordinator')}
-                className="cursor-pointer min-h-[48px] px-6 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                className="cursor-pointer w-full sm:w-auto min-h-[48px] px-4 sm:px-6 py-2.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-sm font-bold inline-flex items-center justify-center gap-2 text-center leading-tight transition-colors"
               >
-                <Handshake className="w-4 h-4" />
-                <span>Daftar Jadi Koordinator / Pengelola</span>
+                <Handshake className="w-4 h-4 shrink-0" />
+                <span>Daftar Koordinator / Pengelola</span>
               </button>
 
               {waKoordinatorUrl && (
@@ -672,9 +759,9 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                   href={waKoordinatorUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cursor-pointer min-h-[48px] px-5 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-800 dark:text-zinc-100 text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                  className="cursor-pointer w-full sm:w-auto min-h-[48px] px-4 sm:px-5 py-2.5 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-800 dark:text-zinc-100 text-sm font-semibold inline-flex items-center justify-center gap-2 text-center leading-tight transition-colors"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <MessageCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span>Konsultasi via WA Tim App</span>
                 </a>
               )}
