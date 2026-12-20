@@ -123,7 +123,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
               <span>Daftar {memberLabel}</span>
             </button>
 
-            <PWAInstallButton compact />
+            {config.pwa_install_enabled !== false && <PWAInstallButton compact />}
           </div>
 
           <div className="pt-6 border-t border-stone-200 dark:border-zinc-800 grid grid-cols-3 gap-4 max-w-md">

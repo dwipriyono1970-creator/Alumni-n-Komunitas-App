@@ -287,6 +287,7 @@ export const INITIAL_APP_DATA: AppStateData = {
     mengenang_title: 'Mengenang · In Memoriam',
     mengenang_subtitle:
       'Mendoakan dan mengenang kebaikan para sahabat, sesepuh, serta anggota keluarga besar yang telah mendahului kita.',
+    pwa_install_enabled: true,
   },
   banners: [
     {

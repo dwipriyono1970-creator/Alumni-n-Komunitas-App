@@ -104,6 +104,7 @@ export interface KerjasamaRecord {
   bentukKerjasama: string;
   noWa: string;
   catatan: string;
+  kodeReferral?: string;
   status: KerjasamaStatus;
 }
 
@@ -164,6 +165,8 @@ export interface AppConfig {
   mengenang_enabled: boolean;
   mengenang_title: string;
   mengenang_subtitle: string;
+  // Saklar tampil/sembunyikan tombol "Pasang App" (dikontrol Tim App / Admin 2)
+  pwa_install_enabled: boolean;
 }
 
 export interface AppStateData {
@@ -254,4 +257,5 @@ export interface KerjasamaPayload {
   bentukKerjasama: string;
   noWa: string;
   catatan: string;
+  kodeReferral?: string;
 }

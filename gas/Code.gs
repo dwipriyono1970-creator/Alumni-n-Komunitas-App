@@ -34,7 +34,7 @@ const SHEET_SCHEMAS = {
   Kotak_Saran: ['ID', 'Tanggal', 'Nama', 'Kategori', 'Isi', 'Status_Tampil'],
   Kerjasama_Komunitas: [
     'ID', 'Tanggal', 'Nama_Pengusul', 'Nama_Komunitas', 'Bidang_Komunitas',
-    'Bentuk_Kerjasama', 'No_WA', 'Catatan', 'Status'
+    'Bentuk_Kerjasama', 'No_WA', 'Catatan', 'Status', 'Kode_Referral'
   ],
   Mengenang_Wafat: [
     'ID', 'Timestamp', 'Nama', 'Keterangan', 'Tanggal_Wafat', 'Tempat_Makam', 'Pesan_Doa', 'Foto_URL'
@@ -108,6 +108,7 @@ function initSheets() {
     ['market_connect_title', 'Jaringan Komunitas & Pasar Lebih Luas'],
     ['market_connect_links', '[]'],
     ['mengenang_enabled', 'true'],
+    ['pwa_install_enabled', 'true'],
     ['mengenang_title', 'Mengenang · In Memoriam'],
     ['mengenang_subtitle', 'Mendoakan dan mengenang kebaikan para sahabat, sesepuh, serta anggota keluarga besar yang telah mendahului kita.']
   ];
@@ -333,6 +334,7 @@ function doPost(e) {
       }
       const id = 'KJS-' + new Date().getTime();
       const tgl = Utilities.formatDate(new Date(), TIMEZONE, 'dd MMM yyyy');
+      const cleanRef = String(d.kodeReferral || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
       withScriptLock(function () {
         const sheet = getOrCreateSheet('Kerjasama_Komunitas');
         sheet.appendRow([
@@ -343,7 +345,8 @@ function doPost(e) {
           String(d.bentukKerjasama).trim(),
           sanitizePhone(d.noWa),
           String(d.catatan || '').trim(),
-          'BARU'
+          'BARU',
+          cleanRef
         ]);
       });
       return jsonResponse({ status: 'success', id: id, message: 'Usulan kerjasama komunitas diterima oleh pengurus & tim pengelola.' });
@@ -615,7 +618,8 @@ function doPost(e) {
           'partner_offer_enabled', 'partner_offer_title', 'partner_annual_fee',
           'partner_offer_summary', 'partner_offer_benefits', 'partner_contract_text', 'partner_wa_tim_app',
           'market_connect_enabled', 'market_connect_title', 'market_connect_links',
-          'mengenang_enabled', 'mengenang_title', 'mengenang_subtitle'
+          'mengenang_enabled', 'mengenang_title', 'mengenang_subtitle',
+          'pwa_install_enabled'
         ];
         const allowedKeys = role === 'Admin_1' ? admin1Keys : (role === 'Admin_2' ? admin2Keys : []);
         const incoming = payload.configs || {};

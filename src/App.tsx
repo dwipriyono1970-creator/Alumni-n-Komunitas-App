@@ -105,6 +105,20 @@ function clearSharedQueryParam(): void {
   }
 }
 
+function captureReferralQueryParam(): void {
+  try {
+    const ref = new URLSearchParams(window.location.search).get('ref');
+    if (ref) {
+      const clean = ref.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+      if (clean) {
+        sessionStorage.setItem('alumni_connect_ref_code', clean);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 const VALID_APP_VIEWS: readonly AppView[] = [
   'landing',
   'home',
@@ -276,6 +290,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    captureReferralQueryParam();
     try {
       const initialView: AppView = getInitialSharedMemberId() ? 'home' : 'landing';
       window.history.replaceState(
@@ -856,7 +871,7 @@ export default function App() {
             </nav>
 
             <div className="p-4 border-t border-stone-200 dark:border-zinc-800 space-y-2.5">
-              <PWAInstallButton />
+              {data.config.pwa_install_enabled !== false && <PWAInstallButton />}
               <button
                 type="button"
                 onClick={() => setDarkMode((d) => !d)}

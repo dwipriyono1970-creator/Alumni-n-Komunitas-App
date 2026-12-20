@@ -1436,6 +1436,11 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
                         <p className="text-sm text-stone-700 dark:text-zinc-200 font-medium pt-1">
                           Usulan: {k.bentukKerjasama}
                         </p>
+                        {k.kodeReferral && (
+                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                            Kode Referral: <span className="font-mono">{k.kodeReferral}</span>
+                          </p>
+                        )}
                         {k.catatan && (
                           <p className="text-xs text-stone-500 dark:text-zinc-400 leading-relaxed">
                             Catatan: {k.catatan}

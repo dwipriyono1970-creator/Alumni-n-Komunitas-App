@@ -51,6 +51,13 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
   );
   const [noWa, setNoWa] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [kodeReferral, setKodeReferral] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('alumni_connect_ref_code') || '';
+    } catch {
+      return '';
+    }
+  });
   const [setujuKontrak, setSetujuKontrak] = useState(false);
   const [showKontrak, setShowKontrak] = useState(false);
 
@@ -96,6 +103,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
         intent === 'koordinator'
           ? `[Daftar Koordinator App · Paket Rp ${formatRupiah(config.partner_annual_fee)}/tahun + Domain · Menyetujui Kontrak]\n`
           : '';
+      const cleanRef = kodeReferral.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
       const msg = await onSubmit({
         namaPengusul,
         namaKomunitas,
@@ -103,6 +111,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
         bentukKerjasama,
         noWa,
         catatan: `${prefixCatatan}${catatan}`.trim(),
+        kodeReferral: cleanRef || undefined,
       });
       setSuccessMsg(msg);
     } catch (err) {
@@ -313,6 +322,26 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
           />
         </div>
 
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-stone-700 dark:text-zinc-300">
+            Kode Referral / Pereferensi (Opsional)
+          </label>
+          <input
+            type="text"
+            value={kodeReferral}
+            onChange={(e) =>
+              setKodeReferral(
+                e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32)
+              )
+            }
+            placeholder="Contoh: BUDI89 — kosongkan jika tidak ada"
+            className="w-full min-h-[44px] px-3.5 rounded-xl border border-stone-200 dark:border-zinc-700 bg-stone-50 dark:bg-zinc-950 text-sm font-mono uppercase text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-700"
+          />
+          <p className="text-[11px] text-stone-500 dark:text-zinc-400">
+            Isi kode/nama teman yang merekomendasikan aplikasi ini kepada Anda (jika ada).
+          </p>
+        </div>
+
         {/* Perjanjian / Kontrak Kerjasama Preview & Agreement when Koordinator */}
         {intent === 'koordinator' && config.partner_contract_text && (
           <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-950 p-4 space-y-3">
@@ -377,7 +406,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
                   intent === 'koordinator'
                     ? `Peluang Usaha Koordinator App (Rp ${formatRupiah(config.partner_annual_fee)}/tahun + domain)`
                     : 'Kerjasama Komunitas'
-                }.`
+                }${kodeReferral ? ` (Kode Referral: ${kodeReferral})` : ''}.`
               )}`}
               target="_blank"
               rel="noopener noreferrer"

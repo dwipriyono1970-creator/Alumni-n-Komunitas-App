@@ -112,6 +112,7 @@ export function getEmptyLiveState(): AppStateData {
       market_connect_enabled: false,
       market_connect_links: [],
       mengenang_enabled: true,
+      pwa_install_enabled: true,
     },
     alumni: [],
     banners: [],
@@ -288,6 +289,7 @@ function mapGasKerjasama(row: Record<string, unknown>): KerjasamaRecord {
     bentukKerjasama: String(row.Bentuk_Kerjasama || ''),
     noWa: String(row.No_WA || ''),
     catatan: String(row.Catatan || ''),
+    kodeReferral: String(row.Kode_Referral || '').trim().toUpperCase(),
     status,
   };
 }
@@ -346,6 +348,7 @@ function mergeConfig(raw: Record<string, string> | undefined, fallback: AppConfi
     mengenang_enabled: parseBoolConfig(raw.mengenang_enabled, fallback.mengenang_enabled),
     mengenang_title: raw.mengenang_title ?? fallback.mengenang_title,
     mengenang_subtitle: raw.mengenang_subtitle ?? fallback.mengenang_subtitle,
+    pwa_install_enabled: parseBoolConfig(raw.pwa_install_enabled, fallback.pwa_install_enabled),
   };
 }
 
@@ -620,6 +623,7 @@ export async function submitKerjasamaApi(
     bentukKerjasama: payload.bentukKerjasama.trim(),
     noWa: payload.noWa.replace(/[^0-9]/g, ''),
     catatan: payload.catatan.trim(),
+    kodeReferral: (payload.kodeReferral || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, ''),
     status: 'BARU',
   };
   const nextState: AppStateData = {

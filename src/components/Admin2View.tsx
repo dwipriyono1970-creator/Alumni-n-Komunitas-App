@@ -112,6 +112,14 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
   const [logoBase64, setLogoBase64] = useState<string>('');
   const [logoNote, setLogoNote] = useState('');
   const [savingIntro, setSavingIntro] = useState(false);
+  const [pwaInstallEnabled, setPwaInstallEnabled] = useState<boolean>(
+    config.pwa_install_enabled !== false
+  );
+  const [savingPwaToggle, setSavingPwaToggle] = useState(false);
+
+  // Referral link generator state
+  const [refCodeInput, setRefCodeInput] = useState('');
+  const [copiedRefLink, setCopiedRefLink] = useState(false);
 
   // Tentang Komunitas Pengguna + Peluang Usaha Koordinator & Kontrak state
   const [aboutTitle, setAboutTitle] = useState(config.about_community_title || '');
@@ -243,6 +251,38 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
     }
   };
 
+  const handleTogglePwaInstall = async () => {
+    const next = !pwaInstallEnabled;
+    setPwaInstallEnabled(next);
+    setSavingPwaToggle(true);
+    try {
+      await onSaveConfig({ pwa_install_enabled: next });
+    } finally {
+      setSavingPwaToggle(false);
+    }
+  };
+
+  const cleanRefInput = refCodeInput
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 32);
+
+  const generatedRefLink = cleanRefInput
+    ? `${window.location.origin}/?ref=${encodeURIComponent(cleanRefInput)}`
+    : '';
+
+  const handleCopyRefLink = async () => {
+    if (!generatedRefLink) return;
+    try {
+      await navigator.clipboard.writeText(generatedRefLink);
+      setCopiedRefLink(true);
+      window.setTimeout(() => setCopiedRefLink(false), 2200);
+    } catch {
+      // ignore clipboard restriction
+    }
+  };
+
   const handleSaveIntro = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingIntro(true);
@@ -255,6 +295,7 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
           app_tagline: appTagline.trim(),
           max_etalase_count: maxEtalase,
           marquee_text: marqueeText.trim(),
+          pwa_install_enabled: pwaInstallEnabled,
         },
         logoBase64 || undefined
       );
@@ -518,6 +559,32 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Saklar ON/OFF Tombol "Pasang App" (Berguna untuk mematikan install di web demo) */}
+          <div className="p-4 rounded-2xl bg-stone-50 dark:bg-zinc-800/50 border border-stone-200 dark:border-zinc-700/80 flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <p className="text-xs font-bold text-stone-900 dark:text-white">
+                Tombol &ldquo;Pasang App&rdquo; (Install di HP / Laptop)
+              </p>
+              <p className="text-[11px] text-stone-500 dark:text-zinc-400 leading-relaxed">
+                Matikan jika situs ini hanya sebagai versi demo/contoh agar pengunjung tidak bingung memasang versi demo.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={pwaInstallEnabled}
+              disabled={savingPwaToggle}
+              onClick={handleTogglePwaInstall}
+              className={`cursor-pointer shrink-0 min-h-[36px] min-w-[76px] px-3 rounded-xl text-xs font-bold transition-colors border disabled:opacity-60 ${
+                pwaInstallEnabled
+                  ? 'bg-teal-800 border-teal-800 text-white'
+                  : 'bg-stone-200 dark:bg-zinc-700 border-stone-300 dark:border-zinc-600 text-stone-700 dark:text-zinc-200'
+              }`}
+            >
+              {savingPwaToggle ? '...' : pwaInstallEnabled ? 'ON' : 'OFF'}
+            </button>
           </div>
 
           {/* Teks Marquee Berjalan di Atas */}
@@ -837,7 +904,85 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
       )}
 
       {tab === 'kerjasama' && (
-        <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4">
+        <div className="space-y-5">
+          {/* Pembuat Link Referral & Rekap Kode Referral */}
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-stone-900 dark:text-white">
+                Link &amp; Rekap Kode Referral (Klien Kerjasama)
+              </h2>
+              <p className="text-xs text-stone-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+                Buat link khusus untuk teman/anggota yang membantu membawa klien kerjasama. Saat link dibuka, kode otomatis terisi di form Kerjasama.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                value={refCodeInput}
+                onChange={(e) =>
+                  setRefCodeInput(
+                    e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32)
+                  )
+                }
+                placeholder="Ketik kode referral (mis. BUDI89)"
+                className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-teal-700"
+              />
+              <button
+                type="button"
+                disabled={!generatedRefLink}
+                onClick={handleCopyRefLink}
+                className="cursor-pointer inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 disabled:opacity-50 text-white text-xs font-semibold shrink-0"
+              >
+                {copiedRefLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{copiedRefLink ? 'Link Tersalin' : 'Salin Link Referral'}</span>
+              </button>
+            </div>
+            {generatedRefLink && (
+              <p className="text-[11px] font-mono text-teal-800 dark:text-teal-300 break-all bg-teal-50/70 dark:bg-teal-950/30 border border-teal-200/70 dark:border-teal-900/60 rounded-xl px-3 py-2">
+                {generatedRefLink}
+              </p>
+            )}
+
+            {(() => {
+              const tally = new Map<string, { total: number; selesai: number }>();
+              kerjasama.forEach((item) => {
+                const code = (item.kodeReferral || '').trim().toUpperCase();
+                if (!code) return;
+                const prev = tally.get(code) || { total: 0, selesai: 0 };
+                tally.set(code, {
+                  total: prev.total + 1,
+                  selesai: prev.selesai + (item.status === 'SELESAI' ? 1 : 0),
+                });
+              });
+              const entries = Array.from(tally.entries()).sort((a, b) => b[1].total - a[1].total);
+              if (entries.length === 0) return null;
+              return (
+                <div className="pt-2 border-t border-stone-100 dark:border-zinc-800 space-y-2">
+                  <p className="text-xs font-bold text-stone-700 dark:text-zinc-200">
+                    Rekap Kode Masuk:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {entries.map(([code, stat]) => (
+                      <div
+                        key={code}
+                        className="rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/25 px-3 py-2 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-xs font-mono font-bold text-amber-900 dark:text-amber-300 truncate">
+                          {code}
+                        </span>
+                        <span className="text-[11px] font-semibold text-stone-600 dark:text-zinc-300 tabular-nums shrink-0">
+                          {stat.total} masuk · {stat.selesai} selesai
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-stone-900 dark:text-white">
               Usulan Kerjasama Komunitas Lain ({kerjasama.length})
@@ -872,6 +1017,11 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
                       <p className="text-sm text-stone-700 dark:text-zinc-200 font-medium pt-1">
                         Usulan: {k.bentukKerjasama}
                       </p>
+                      {k.kodeReferral && (
+                        <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
+                          Kode Referral: <span className="font-mono">{k.kodeReferral}</span>
+                        </p>
+                      )}
                       {k.catatan && (
                         <p className="text-xs text-stone-500 dark:text-zinc-400 leading-relaxed">
                           Catatan: {k.catatan}
@@ -930,6 +1080,7 @@ export const Admin2View: React.FC<Admin2ViewProps> = ({
               <ArrowLeft className="w-4 h-4" />
               <span>Kembali</span>
             </button>
+          </div>
           </div>
         </div>
       )}
