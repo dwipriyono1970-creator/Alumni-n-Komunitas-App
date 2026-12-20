@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -57,6 +57,15 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
   onOpenBannerModal,
 }) => {
   const [showContract, setShowContract] = useState(false);
+  const peluangUsahaRef = useRef<HTMLElement | null>(null);
+
+  const scrollToPeluangUsaha = () => {
+    if (peluangUsahaRef.current) {
+      peluangUsahaRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      onOpenKerjasama('koordinator');
+    }
+  };
 
   const isKomunitas = config.app_mode === 'komunitas';
   const memberLabel = isKomunitas ? 'Anggota' : 'Alumni';
@@ -73,7 +82,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
   const cleanTimAppWa = (config.partner_wa_tim_app || config.wa_pengurus || '').replace(/[^\d]/g, '');
   const waKoordinatorUrl = cleanTimAppWa
     ? `https://wa.me/${cleanTimAppWa}?text=${encodeURIComponent(
-        `Halo Tim App, saya tertarik dengan Peluang Usaha Koordinator / Pengelola App Alumni & Komunitas (biaya Rp ${formatRupiah(
+        `Halo Tim App, saya tertarik dengan Peluang Usaha Koordinator / Pengelola App Alumni & Komunitas (biaya Rp. ${formatRupiah(
           config.partner_annual_fee
         )}/tahun sudah termasuk domain). Mohon informasi lebih lanjut.`
       )}`
@@ -121,6 +130,16 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
             >
               <UserPlus className="w-4 h-4 text-teal-700 dark:text-teal-400" />
               <span>Daftar {memberLabel}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={scrollToPeluangUsaha}
+              className="cursor-pointer min-h-[48px] px-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-zinc-950 text-sm font-bold inline-flex items-center gap-2 shadow-md shadow-amber-500/20 transition-all whitespace-nowrap shrink-0"
+            >
+              <Briefcase className="w-4 h-4" />
+              <span>Kerjasama &amp; Peluang Usaha</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
 
             {config.pwa_install_enabled !== false && <PWAInstallButton compact />}
@@ -553,7 +572,11 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
 
       {/* 04. PELUANG USAHA KOORDINATOR / PENGELOLA APP (DIEDIT DI ADMIN 2) */}
       {config.partner_offer_enabled && (
-        <section className="pt-8 border-t border-stone-200 dark:border-zinc-800 space-y-6">
+        <section
+          ref={peluangUsahaRef}
+          id="peluang-usaha"
+          className="scroll-mt-4 pt-8 border-t border-stone-200 dark:border-zinc-800 space-y-6"
+        >
           <div className="rounded-3xl border-2 border-amber-300/80 dark:border-amber-500/40 bg-gradient-to-br from-amber-50/80 via-white to-stone-50 dark:from-zinc-900 dark:via-zinc-900 dark:to-amber-950/20 p-6 sm:p-9 space-y-7">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-7 space-y-3">
@@ -576,7 +599,7 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                 </p>
                 <div className="flex items-baseline gap-1.5 flex-wrap">
                   <span className="text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight">
-                    Rp {formatRupiah(config.partner_annual_fee)}
+                    Rp. {formatRupiah(config.partner_annual_fee)}
                   </span>
                   <span className="text-sm font-medium text-teal-200">/ tahun</span>
                 </div>
@@ -723,7 +746,9 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
               : 'Belum terdaftar di direktori keluarga besar alumni?'}
           </h2>
           <p className="text-sm text-teal-100/85 leading-relaxed">
-            Daftarkan profil dan usaha Anda dalam dua menit, atau pasang App di layar utama ponsel agar lebih praktis dibuka kapan saja.
+            {config.pwa_install_enabled !== false
+              ? 'Daftarkan profil dan usaha Anda dalam dua menit, atau pasang App di layar utama ponsel agar lebih praktis dibuka kapan saja.'
+              : 'Daftarkan profil dan usaha Anda dalam dua menit untuk terhubung dan saling mendukung di dalam komunitas.'}
           </p>
         </div>
 
@@ -736,7 +761,9 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
             <span>Daftar {memberLabel} Baru</span>
             <ArrowRight className="w-4 h-4" />
           </button>
-          <PWAInstallButton compact variant="outline" />
+          {config.pwa_install_enabled !== false && (
+            <PWAInstallButton compact variant="outline" />
+          )}
         </div>
       </section>
     </div>

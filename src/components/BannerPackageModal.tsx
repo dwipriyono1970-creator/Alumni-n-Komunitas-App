@@ -223,7 +223,7 @@ export const BannerPackageModal: React.FC<BannerPackageModalProps> = ({
                 <p className="text-xs text-stone-500 dark:text-zinc-400">{opt.desc}</p>
                 <p className="text-sm font-bold text-stone-900 dark:text-white mt-0.5">{opt.title}</p>
                 <p className="text-xs font-bold text-teal-800 dark:text-teal-300 mt-1 tabular-nums">
-                  {opt.key === 'Seikhlasnya' ? 'Donasi Kas' : `Rp ${formatRupiah(opt.nominal)}`}
+                  {opt.key === 'Seikhlasnya' ? 'Donasi Kas' : `Rp. ${formatRupiah(opt.nominal)}`}
                 </p>
               </button>
             );

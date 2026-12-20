@@ -46,7 +46,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
   const [bidangKomunitas, setBidangKomunitas] = useState(BIDANG_KOMUNITAS[0]);
   const [bentukKerjasama, setBentukKerjasama] = useState(
     initialIntent === 'koordinator'
-      ? `Peluang Usaha Koordinator / Pengelola App (Rp ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
+      ? `Peluang Usaha Koordinator / Pengelola App (Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
       : ''
   );
   const [noWa, setNoWa] = useState('');
@@ -69,7 +69,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
     setIntent(initialIntent);
     if (initialIntent === 'koordinator') {
       setBentukKerjasama(
-        `Peluang Usaha Koordinator / Pengelola App (Rp ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
+        `Peluang Usaha Koordinator / Pengelola App (Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
       );
     }
   }, [initialIntent, config.partner_annual_fee]);
@@ -79,7 +79,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
     setError('');
     if (next === 'koordinator') {
       setBentukKerjasama(
-        `Peluang Usaha Koordinator / Pengelola App (Rp ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
+        `Peluang Usaha Koordinator / Pengelola App (Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + Domain)`
       );
     } else if (bentukKerjasama.startsWith('Peluang Usaha Koordinator')) {
       setBentukKerjasama('');
@@ -101,7 +101,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
     try {
       const prefixCatatan =
         intent === 'koordinator'
-          ? `[Daftar Koordinator App · Paket Rp ${formatRupiah(config.partner_annual_fee)}/tahun + Domain · Menyetujui Kontrak]\n`
+          ? `[Daftar Koordinator App · Paket Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + Domain · Menyetujui Kontrak]\n`
           : '';
       const cleanRef = kodeReferral.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
       const msg = await onSubmit({
@@ -177,7 +177,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
             <span>Peluang Usaha Koordinator</span>
           </div>
           <p className="text-xs text-stone-600 dark:text-zinc-300 mt-1 leading-relaxed">
-            Kelola App Alumni / Komunitas · <strong className="tabular-nums">Rp {formatRupiah(config.partner_annual_fee)}/thn</strong> (termasuk domain).
+            Kelola App Alumni / Komunitas · <strong className="tabular-nums">Rp. {formatRupiah(config.partner_annual_fee)}/thn</strong> (termasuk domain).
           </p>
         </button>
 
@@ -223,7 +223,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
 
           {intent === 'koordinator' && (
             <span className="text-xs font-extrabold tabular-nums text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/70 px-3 py-1.5 rounded-lg">
-              Rp {formatRupiah(config.partner_annual_fee)} / tahun
+              Rp. {formatRupiah(config.partner_annual_fee)} / tahun
             </span>
           )}
         </div>
@@ -404,7 +404,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
               href={`https://wa.me/${cleanTimAppWa}?text=${encodeURIComponent(
                 `Halo Tim App, saya ${namaPengusul || '(calon mitra)'} ingin berdiskusi mengenai ${
                   intent === 'koordinator'
-                    ? `Peluang Usaha Koordinator App (Rp ${formatRupiah(config.partner_annual_fee)}/tahun + domain)`
+                    ? `Peluang Usaha Koordinator App (Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + domain)`
                     : 'Kerjasama Komunitas'
                 }${kodeReferral ? ` (Kode Referral: ${kodeReferral})` : ''}.`
               )}`}

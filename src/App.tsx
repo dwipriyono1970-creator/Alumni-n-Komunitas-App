@@ -146,10 +146,9 @@ export default function App() {
   const [initialDataLoaded, setInitialDataLoaded] = useState(false);
   const [pendingSharedId, setPendingSharedId] = useState<string>(() => getInitialSharedMemberId());
   const [openedFromShare, setOpenedFromShare] = useState(false);
-  const [activeView, setActiveView] = useState<AppView>(() =>
-    getInitialSharedMemberId() ? 'home' : 'landing'
-  );
+  const [activeView, setActiveView] = useState<AppView>('home');
   const [previousView, setPreviousView] = useState<AppView>('home');
+  const [tentangOpen, setTentangOpen] = useState(false);
   const historyDepthRef = useRef(0);
   const [directoryLayout, setDirectoryLayout] = useState<DirectoryLayout>('grid3');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -290,11 +289,24 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!tentangOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTentangOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [tentangOpen]);
+
+  useEffect(() => {
     captureReferralQueryParam();
     try {
-      const initialView: AppView = getInitialSharedMemberId() ? 'home' : 'landing';
       window.history.replaceState(
-        { ...(window.history.state || {}), appView: initialView },
+        { ...(window.history.state || {}), appView: 'home' },
         '',
         window.location.href
       );
@@ -308,14 +320,15 @@ export default function App() {
       }
       setDrawerOpen(false);
       setBannerModalOpen(false);
+      setTentangOpen(false);
       setSelectedAlumni(null);
       setOpenedFromShare(false);
 
       const nextView = event.state?.appView;
-      if (isValidAppView(nextView)) {
+      if (isValidAppView(nextView) && nextView !== 'landing') {
         setActiveView(nextView);
       } else {
-        setActiveView('landing');
+        setActiveView('home');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -325,9 +338,14 @@ export default function App() {
   }, []);
 
   const navigate = (view: AppView) => {
+    setDrawerOpen(false);
+    if (view === 'landing') {
+      setTentangOpen(true);
+      return;
+    }
+    setTentangOpen(false);
     if (view !== activeView) {
       if (
-        activeView === 'landing' ||
         activeView === 'home' ||
         activeView === 'info' ||
         activeView === 'mengenang' ||
@@ -343,22 +361,28 @@ export default function App() {
       }
       setActiveView(view);
     }
-    setDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openKerjasama = (intent: KerjasamaIntent) => {
     setKerjasamaIntent(intent);
+    setTentangOpen(false);
     navigate('kerjasama');
   };
 
   const goBack = () => {
+    if (tentangOpen) {
+      setTentangOpen(false);
+      return;
+    }
     if (historyDepthRef.current > 0) {
       window.history.back();
       return;
     }
     const target: AppView =
-      previousView && previousView !== activeView ? previousView : 'landing';
+      previousView && previousView !== activeView && previousView !== 'landing'
+        ? previousView
+        : 'home';
     try {
       window.history.replaceState({ appView: target }, '', window.location.href);
     } catch {
@@ -661,7 +685,7 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('landing')}
+              onClick={() => navigate('home')}
               className="cursor-pointer text-sm sm:text-base font-extrabold tracking-tight text-stone-900 dark:text-white whitespace-nowrap shrink-0 truncate max-w-[200px] sm:max-w-none"
             >
               {shortBrand}
@@ -691,7 +715,7 @@ export default function App() {
                   navigate(link.id);
                 }}
                 className={`cursor-pointer py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                  activeView === link.id
+                  (link.id === 'landing' ? tentangOpen : !tentangOpen && activeView === link.id)
                     ? 'border-teal-800 dark:border-teal-400 text-teal-900 dark:text-teal-300 font-semibold'
                     : 'border-transparent hover:text-stone-900 dark:hover:text-white'
                 }`}
@@ -807,7 +831,7 @@ export default function App() {
                 ]
               ).map((item) => {
                 const Icon = item.icon;
-                const active = activeView === item.id;
+                const active = item.id === 'landing' ? tentangOpen : !tentangOpen && activeView === item.id;
                 return (
                   <button
                     key={item.id}
@@ -909,18 +933,7 @@ export default function App() {
           </div>
         )}
 
-        {activeView === 'landing' && (
-          <LandingAndAboutView
-            config={data.config}
-            alumni={data.alumni}
-            onlineCount={data.onlineCount}
-            mengenangCount={data.mengenang.length}
-            onNavigate={navigate}
-            onOpenKerjasama={openKerjasama}
-            onSelectAlumni={setSelectedAlumni}
-            onOpenBannerModal={() => setBannerModalOpen(true)}
-          />
-        )}
+        {/* Tentang tampil sebagai pop-up modal agar halaman utama langsung di Direktori */}
 
         {activeView === 'home' && (
           <div className="space-y-7">
@@ -1386,7 +1399,7 @@ export default function App() {
             ] as const
           ).map((item) => {
             const Icon = item.icon;
-            const active = activeView === item.id;
+            const active = item.id === 'landing' ? tentangOpen : !tentangOpen && activeView === item.id;
             return (
               <button
                 key={item.id}
@@ -1421,7 +1434,7 @@ export default function App() {
           setSelectedAlumni(null);
           setOpenedFromShare(false);
           clearSharedQueryParam();
-          navigate('landing');
+          navigate('home');
         }}
         onEditProfile={(person) => {
           setSelectedAlumni(null);
@@ -1431,6 +1444,65 @@ export default function App() {
           navigate('editProfile');
         }}
       />
+
+      {tentangOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tentang Aplikasi & Peluang Usaha"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setTentangOpen(false);
+          }}
+        >
+          <div className="w-full max-w-5xl max-h-[92vh] rounded-3xl bg-stone-50 dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-4 sm:px-6 py-3.5 bg-white dark:bg-zinc-900 border-b border-stone-200 dark:border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 flex items-center justify-center shrink-0">
+                  <Info className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-extrabold tracking-tight text-stone-900 dark:text-white truncate">
+                    Tentang {shortBrand}
+                  </h2>
+                  <p className="text-[11px] text-stone-500 dark:text-zinc-400 truncate">
+                    Profil komunitas, fitur aplikasi &amp; peluang usaha kerjasama
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTentangOpen(false)}
+                aria-label="Tutup pop-up Tentang"
+                className="cursor-pointer w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-stone-700 dark:text-zinc-200 flex items-center justify-center shrink-0 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-7">
+              <LandingAndAboutView
+                config={data.config}
+                alumni={data.alumni}
+                onlineCount={data.onlineCount}
+                mengenangCount={data.mengenang.length}
+                onNavigate={(view) => {
+                  setTentangOpen(false);
+                  navigate(view);
+                }}
+                onOpenKerjasama={openKerjasama}
+                onSelectAlumni={(person) => {
+                  setTentangOpen(false);
+                  setSelectedAlumni(person);
+                }}
+                onOpenBannerModal={() => {
+                  setTentangOpen(false);
+                  setBannerModalOpen(true);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <BannerPackageModal
         open={bannerModalOpen}

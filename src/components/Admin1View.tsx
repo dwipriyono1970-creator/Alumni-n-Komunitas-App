@@ -547,7 +547,7 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
         <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 p-4">
           <p className="text-xs text-stone-500 dark:text-zinc-400">Kas Banner Aktif</p>
           <p className="text-lg font-extrabold tabular-nums text-stone-900 dark:text-white mt-1.5">
-            Rp {formatRupiah(totalKasBanner)}
+            Rp. {formatRupiah(totalKasBanner)}
           </p>
         </div>
       </div>
