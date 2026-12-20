@@ -4,9 +4,11 @@ import {
   BookOpen,
   Briefcase,
   Building2,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
   ExternalLink,
   FileText,
   Globe,
@@ -16,12 +18,19 @@ import {
   MapPin,
   Megaphone,
   MessageCircle,
+  Share2,
   Shield,
   Store,
   UserPlus,
   Users,
 } from 'lucide-react';
 import type { AlumniRecord, AppConfig, AppView } from '../types';
+import {
+  buildReferralShareUrl,
+  getMyReferralCode,
+  sanitizeReferralCode,
+  saveMyReferralCode,
+} from '../utils/referral';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type KerjasamaIntent = 'koordinator' | 'komunitas';
@@ -57,7 +66,65 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
   onOpenBannerModal,
 }) => {
   const [showContract, setShowContract] = useState(false);
+  const [myRefCode, setMyRefCode] = useState<string>(() => getMyReferralCode());
+  const [refFeedback, setRefFeedback] = useState<string>('');
   const peluangUsahaRef = useRef<HTMLElement | null>(null);
+
+  const cleanMyRef = sanitizeReferralCode(myRefCode);
+  const refShareUrl = buildReferralShareUrl(undefined, cleanMyRef);
+
+  const handleMyRefChange = (val: string) => {
+    const clean = sanitizeReferralCode(val);
+    setMyRefCode(clean);
+    saveMyReferralCode(clean);
+    setRefFeedback('');
+  };
+
+  const handleShareReferral = async () => {
+    const shareText = cleanMyRef
+      ? `Yuk kenali ${config.app_title}! Bisa dipakai untuk ikatan alumni maupun komunitas lengkap dengan domain sendiri & fitur kas banner (kode referral: ${cleanMyRef}):`
+      : `Yuk kenali ${config.app_title}! Bisa dipakai untuk ikatan alumni maupun komunitas lengkap dengan domain sendiri & fitur kas banner:`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: config.app_title,
+          text: shareText,
+          url: refShareUrl,
+        });
+        setRefFeedback(
+          cleanMyRef
+            ? `Berhasil dibagikan dengan kode referral ${cleanMyRef}!`
+            : 'Berhasil dibagikan!'
+        );
+        window.setTimeout(() => setRefFeedback(''), 3500);
+        return;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${refShareUrl}`);
+      setRefFeedback('Link & pesan referral disalin — siap tempel ke WhatsApp!');
+      window.setTimeout(() => setRefFeedback(''), 4000);
+    } catch {
+      setRefFeedback(refShareUrl);
+    }
+  };
+
+  const handleCopyReferralLink = async () => {
+    try {
+      await navigator.clipboard.writeText(refShareUrl);
+      setRefFeedback(
+        cleanMyRef
+          ? `Link referral (${cleanMyRef}) berhasil disalin!`
+          : 'Link aplikasi berhasil disalin!'
+      );
+      window.setTimeout(() => setRefFeedback(''), 3500);
+    } catch {
+      setRefFeedback(refShareUrl);
+    }
+  };
 
   const scrollToPeluangUsaha = () => {
     if (peluangUsahaRef.current) {
@@ -713,6 +780,70 @@ export const LandingAndAboutView: React.FC<LandingAndAboutViewProps> = ({
                   </li>
                 </ul>
               </div>
+            </div>
+
+            {/* Kotak Buat & Bagikan Link Referral Pribadi */}
+            <div className="rounded-2xl border border-amber-400/50 dark:border-amber-500/40 bg-amber-50/70 dark:bg-zinc-950/90 p-5 space-y-3.5">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-xl bg-amber-500 text-zinc-950 flex items-center justify-center shrink-0">
+                  <Share2 className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-extrabold text-stone-900 dark:text-white leading-snug">
+                    Bagikan &amp; Catat Kode Referral Anda
+                  </h3>
+                  <p className="text-xs text-stone-600 dark:text-zinc-300 mt-0.5 leading-relaxed">
+                    Isi kode / nama singkat Anda sekali — otomatis tersimpan dan ikut terbawa saat Anda klik <strong>Bagikan</strong> di sini maupun di halaman profil anggota.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={myRefCode}
+                  onChange={(e) => handleMyRefChange(e.target.value)}
+                  placeholder="Contoh: BUDI89 atau NAMAANDA"
+                  aria-label="Kode referral pribadi Anda"
+                  className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 text-sm font-mono uppercase text-stone-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleShareReferral}
+                    className="cursor-pointer min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-zinc-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>Bagikan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyReferralLink}
+                    className="cursor-pointer min-h-[44px] px-4 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-stone-50 dark:hover:bg-zinc-800 text-stone-800 dark:text-zinc-100 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    {refFeedback ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>Salin Link</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white/80 dark:bg-zinc-900/80 border border-stone-200/80 dark:border-zinc-800 px-3 py-2 text-[11px] font-mono text-stone-600 dark:text-zinc-300 break-all">
+                {refShareUrl}
+              </div>
+
+              {refFeedback && (
+                <p className="text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                  {refFeedback}
+                </p>
+              )}
+
+              <p className="text-[11px] text-stone-500 dark:text-zinc-400 leading-relaxed">
+                Saat penerima membuka link Anda lalu mengisi form <strong>Kerjasama / Koordinator</strong>, kode Anda otomatis terisi &amp; tercatat di Dashboard Tim App.
+              </p>
             </div>
 
             {/* Expandable Perjanjian / Kontrak Kerjasama */}

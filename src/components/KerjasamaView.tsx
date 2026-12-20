@@ -11,6 +11,7 @@ import {
   Send,
 } from 'lucide-react';
 import type { AppConfig, KerjasamaPayload } from '../types';
+import { getIncomingReferralCode, sanitizeReferralCode } from '../utils/referral';
 import type { KerjasamaIntent } from './LandingAndAboutView';
 
 interface KerjasamaViewProps {
@@ -51,13 +52,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
   );
   const [noWa, setNoWa] = useState('');
   const [catatan, setCatatan] = useState('');
-  const [kodeReferral, setKodeReferral] = useState<string>(() => {
-    try {
-      return sessionStorage.getItem('alumni_connect_ref_code') || '';
-    } catch {
-      return '';
-    }
-  });
+  const [kodeReferral, setKodeReferral] = useState<string>(() => getIncomingReferralCode());
   const [setujuKontrak, setSetujuKontrak] = useState(false);
   const [showKontrak, setShowKontrak] = useState(false);
 
@@ -103,7 +98,7 @@ export const KerjasamaView: React.FC<KerjasamaViewProps> = ({
         intent === 'koordinator'
           ? `[Daftar Koordinator App · Paket Rp. ${formatRupiah(config.partner_annual_fee)}/tahun + Domain · Menyetujui Kontrak]\n`
           : '';
-      const cleanRef = kodeReferral.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
+      const cleanRef = sanitizeReferralCode(kodeReferral);
       const msg = await onSubmit({
         namaPengusul,
         namaKomunitas,

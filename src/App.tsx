@@ -46,6 +46,7 @@ import {
   KELAS_2_LIST,
   KELAS_3_LIST,
 } from './data/masterData';
+import { captureIncomingReferralFromUrl } from './utils/referral';
 import {
   adminActivateBannerApi,
   adminAddBannerApi,
@@ -106,17 +107,7 @@ function clearSharedQueryParam(): void {
 }
 
 function captureReferralQueryParam(): void {
-  try {
-    const ref = new URLSearchParams(window.location.search).get('ref');
-    if (ref) {
-      const clean = ref.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 32);
-      if (clean) {
-        sessionStorage.setItem('alumni_connect_ref_code', clean);
-      }
-    }
-  } catch {
-    // ignore
-  }
+  captureIncomingReferralFromUrl();
 }
 
 const VALID_APP_VIEWS: readonly AppView[] = [

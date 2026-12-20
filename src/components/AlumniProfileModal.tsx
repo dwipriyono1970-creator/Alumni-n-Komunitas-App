@@ -24,6 +24,7 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import type { AlumniRecord, AppMode, EtalaseItem } from '../types';
+import { buildReferralShareUrl, getActiveShareReferralCode } from '../utils/referral';
 
 interface AlumniProfileModalProps {
   alumni: AlumniRecord | null;
@@ -126,9 +127,10 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
   const etalaseList = getEtalaseList(alumni);
   const primaryUsahaTitle = etalaseList[0]?.judul || alumni.namaUsaha || '';
 
+  const activeShareRef = getActiveShareReferralCode();
+
   const buildShareData = () => {
-    const baseUrl = `${window.location.origin}${window.location.pathname}`;
-    const shareUrl = `${baseUrl}?anggota=${encodeURIComponent(alumni.id)}`;
+    const shareUrl = buildReferralShareUrl({ anggota: alumni.id }, activeShareRef);
     const shareText = primaryUsahaTitle
       ? `Lihat etalase usaha "${primaryUsahaTitle}" milik ${alumni.nama} di ${appTitle}:`
       : `Lihat profil ${alumni.nama} (${alumni.profesi}) di ${appTitle}:`;
@@ -381,6 +383,13 @@ export const AlumniProfileModal: React.FC<AlumniProfileModalProps> = ({
               {shareFeedback && (
                 <p className="text-[11px] font-medium text-teal-800 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/70 rounded-xl px-3 py-2 text-center break-all">
                   {shareFeedback}
+                </p>
+              )}
+
+              {activeShareRef && (
+                <p className="text-[11px] text-center text-amber-700 dark:text-amber-400 font-medium">
+                  Link Bagikan otomatis menyertakan kode referral:{' '}
+                  <span className="font-mono font-bold">{activeShareRef}</span>
                 </p>
               )}
 
