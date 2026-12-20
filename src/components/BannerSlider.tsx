@@ -16,16 +16,29 @@ const THEME_BG: Record<string, string> = {
   rose: 'from-rose-900 via-slate-900 to-slate-950',
 };
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+}
+
+function getRemainingDays(tglSelesai?: string): number | null {
+  if (!tglSelesai || !/^\d{4}-\d{2}-\d{2}$/.test(tglSelesai)) return null;
+  const now = new Date();
+  const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const [ey, em, ed] = tglSelesai.split('-').map(Number);
+  const endMs = new Date(ey, (em || 1) - 1, ed || 1).getTime();
+  return Math.round((endMs - todayMs) / (24 * 60 * 60 * 1000));
+}
+
 export const BannerSlider: React.FC<BannerSliderProps> = ({
   banners,
   maxSlots,
   onOpenPackageModal,
 }) => {
   const activeSlides = useMemo(() => {
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')}`;
+    const today = getLocalTodayIso();
     return banners
       .filter(
         (b) =>
@@ -33,8 +46,14 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
           (!b.tglMulai || b.tglMulai <= today) &&
           (!b.tglSelesai || b.tglSelesai >= today)
       )
-      .sort((a, b) => a.urutan - b.urutan)
-      .slice(0, Math.min(5, Math.max(3, maxSlots)));
+      .sort((a, b) => {
+        const aDate = a.tglMulai || '9999-12-31';
+        const bDate = b.tglMulai || '9999-12-31';
+        if (aDate !== bDate) return aDate.localeCompare(bDate);
+        if (a.urutan !== b.urutan) return a.urutan - b.urutan;
+        return a.id.localeCompare(b.id);
+      })
+      .slice(0, Math.min(10, Math.max(1, maxSlots)));
   }, [banners, maxSlots]);
 
   const [index, setIndex] = useState(0);
@@ -168,10 +187,22 @@ export const BannerSlider: React.FC<BannerSliderProps> = ({
       {/* Caption, meta & action bar BELOW the banner (above search box) */}
       <div className="rounded-2xl border border-stone-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs">
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-zinc-400">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-500 dark:text-zinc-400">
             <span className="font-semibold text-teal-700 dark:text-teal-400 shrink-0">
               {currentSlide.paketDurasi}
             </span>
+            {(() => {
+              const sisa = getRemainingDays(currentSlide.tglSelesai);
+              if (sisa === null || sisa < 0) return null;
+              return (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
+                    {sisa === 0 ? 'Hari terakhir' : `Sisa ${sisa} hari`}
+                  </span>
+                </>
+              );
+            })()}
             {currentSlide.namaPemasang && (
               <>
                 <span aria-hidden="true">·</span>

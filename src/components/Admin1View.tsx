@@ -739,9 +739,11 @@ export const Admin1View: React.FC<Admin1ViewProps> = ({
                   onChange={(e) => setSlotCount(e.target.value)}
                   className="w-full min-h-[44px] px-3 rounded-xl bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 text-sm font-semibold"
                 >
-                  <option value="3">3 Slide</option>
-                  <option value="4">4 Slide</option>
-                  <option value="5">5 Slide</option>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
+                    <option key={num} value={String(num)}>
+                      {num} Slide
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>

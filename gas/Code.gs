@@ -736,7 +736,15 @@ function getAllAppData() {
         (!b.Tgl_Selesai || b.Tgl_Selesai >= todayStr)
       );
     })
-    .sort(function (a, b) { return Number(a.Urutan || 99) - Number(b.Urutan || 99); });
+    .sort(function (a, b) {
+      var aDate = a.Tgl_Mulai || '9999-12-31';
+      var bDate = b.Tgl_Mulai || '9999-12-31';
+      if (aDate !== bDate) return aDate < bDate ? -1 : 1;
+      var aOrd = Number(a.Urutan || 99);
+      var bOrd = Number(b.Urutan || 99);
+      if (aOrd !== bOrd) return aOrd - bOrd;
+      return String(a.ID || '').localeCompare(String(b.ID || ''));
+    });
 
   return {
     status: 'success',

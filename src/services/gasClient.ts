@@ -323,7 +323,7 @@ function mergeConfig(raw: Record<string, string> | undefined, fallback: AppConfi
     app_tagline: raw.app_tagline || fallback.app_tagline,
     intro_logo_shape: raw.intro_logo_shape === 'square' ? 'square' : 'circle',
     intro_logo: raw.intro_logo ?? fallback.intro_logo,
-    banner_slot_count: Math.min(5, Math.max(3, Number(raw.banner_slot_count || fallback.banner_slot_count))),
+    banner_slot_count: Math.min(10, Math.max(1, Number(raw.banner_slot_count || fallback.banner_slot_count))),
     max_etalase_count: Math.min(4, Math.max(1, Number(raw.max_etalase_count || fallback.max_etalase_count))),
     marquee_text: raw.marquee_text ?? fallback.marquee_text,
     tarif_15: Number(raw.tarif_15 || fallback.tarif_15),

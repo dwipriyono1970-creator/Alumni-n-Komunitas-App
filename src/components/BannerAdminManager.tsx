@@ -53,6 +53,15 @@ function diffDaysIso(startIso: string, endIso: string): number {
   return Math.round((end - start) / (24 * 60 * 60 * 1000));
 }
 
+function getRemainingDays(tglSelesai?: string): number | null {
+  if (!tglSelesai || !/^\d{4}-\d{2}-\d{2}$/.test(tglSelesai)) return null;
+  const now = new Date();
+  const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const [ey, em, ed] = tglSelesai.split('-').map(Number);
+  const endMs = new Date(ey, (em || 1) - 1, ed || 1).getTime();
+  return Math.round((endMs - todayMs) / (24 * 60 * 60 * 1000));
+}
+
 interface FormState {
   judul: string;
   subtitle: string;
@@ -129,7 +138,13 @@ export const BannerAdminManager: React.FC<BannerAdminManagerProps> = ({
     () =>
       banners
         .filter((b) => b.status === 'AKTIF')
-        .sort((a, b) => a.urutan - b.urutan),
+        .sort((a, b) => {
+          const aDate = a.tglMulai || '9999-12-31';
+          const bDate = b.tglMulai || '9999-12-31';
+          if (aDate !== bDate) return aDate.localeCompare(bDate);
+          if (a.urutan !== b.urutan) return a.urutan - b.urutan;
+          return a.id.localeCompare(b.id);
+        }),
     [banners]
   );
   const expiredBanners = useMemo(
@@ -280,8 +295,25 @@ export const BannerAdminManager: React.FC<BannerAdminManagerProps> = ({
               {b.namaPemasang || 'Pemasang'} · {b.paketDurasi} · Kas Rp{' '}
               {formatRupiah(b.nominalKas)}
             </p>
-            <p className="text-[11px] font-medium text-teal-700 dark:text-teal-400 tabular-nums">
-              Jadwal: {b.tglMulai || '-'} s/d {b.tglSelesai || 'Tanpa batas'}
+            <p className="text-[11px] font-medium text-teal-700 dark:text-teal-400 tabular-nums flex flex-wrap items-center gap-x-1.5">
+              <span>
+                Jadwal: {b.tglMulai || '-'} s/d {b.tglSelesai || 'Tanpa batas'}
+              </span>
+              {variant === 'AKTIF' &&
+                (() => {
+                  const sisa = getRemainingDays(b.tglSelesai);
+                  if (sisa === null) return null;
+                  return (
+                    <span className="font-semibold text-rose-600 dark:text-rose-400">
+                      ·{' '}
+                      {sisa < 0
+                        ? 'Masa tayang berakhir'
+                        : sisa === 0
+                          ? 'Hari terakhir'
+                          : `Sisa ${sisa} hari`}
+                    </span>
+                  );
+                })()}
             </p>
             {b.linkTujuan && (
               <a
